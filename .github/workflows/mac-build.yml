@@ -45,7 +45,7 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-14          # arm64（macos-13 = Intel 已退役；见文件头）
+    runs-on: macos-15          # arm64（macos-13 = Intel 已退役；macos-14 于 2026-11-02 退役 ⇒ 2026-11-12 改 macos-15）
     timeout-minutes: 90
     steps:
       - name: 取仓库（脚本以此为准）
