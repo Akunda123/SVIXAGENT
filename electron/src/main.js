@@ -509,6 +509,63 @@ function ensureAkdagentDshHome() {
   }
 }
 
+/* ── 清掉 dsh 的 `profiles/node_modules.lock` 残留（2026-11-12 · 用户报障）────────────────
+ * 症状：启动弹「内嵌宿主起不来（code=1）· 宿主最后一条错误：atomic-write: timed out waiting
+ *   for the writer lock at <DSH_HOME>\profiles\node_modules.lock」。
+ * 根因（读 `dsh-app-boot/lib/index.js` 的 `healProfilesModuleFallback()` 确认）：
+ *   · 宿主**每次启动**都会检查 `<DSH_HOME>/profiles/node_modules` 的模块回退项，不齐就
+ *     `withFileLock(modulesDir, …)` 重建；而它的 `withFileLock` 默认**只等 2 秒**
+ *     （`DEFAULT_LOCK_WAIT_MS`）；
+ *   · 打包版**不能建符号链接**，只能写 ESM proxy 目录（240 个包 × 目录 + entry-N.js）⇒
+ *     冷启动 / 杀软扫描下，光它自己就可能超过 2 秒；
+ *   · 最要命：锁文件里**只记 PID**。复用不了旧宿主时我们会 `killTree()` 它，但**锁文件不会
+ *     跟着删**；那个 PID 一旦被系统复用（活着但不是宿主），后来者就一直等到超时 —— dsh 自己
+ *     的注释也承认这种锁只能人工删。
+ * 做法：起宿主前清一次「死锁」——PID 不存在、或锁龄 > 30 秒（heal 只该持锁几秒）就删；
+ *   还在被**活着的**进程持有且锁很新 ⇒ 不动它（那可能是另一个实例正在写）。
+ * ⚠️ 阈值别收太紧：另一个 AKDAgent 刚进 heal 时，它的锁也是「新 + 活」。
+ * ────────────────────────────────────────────────────────────────────────────────────── */
+const STALE_MODULE_LOCK_MS = 30 * 1000
+
+/** 读 `profiles/node_modules.lock` 的现状（排障 / 报错文案用；读不到返回 null）。 */
+function readProfilesModuleLock() {
+  const lock = path.join(AKDAGENT_DSH_HOME, 'profiles', 'node_modules.lock')
+  try {
+    if (!fs.existsSync(lock)) return null
+    const raw = fs.readFileSync(lock, 'utf8').trim()
+    const pid = Number((raw.split(/\s+/)[0] || '').trim())
+    const ageMs = Date.now() - fs.statSync(lock).mtimeMs
+    let alive = false
+    if (Number.isFinite(pid) && pid > 0) {
+      try { process.kill(pid, 0); alive = true } catch { alive = false }
+    }
+    return { path: lock, pid: Number.isFinite(pid) ? pid : null, ageMs, alive }
+  } catch {
+    return null
+  }
+}
+
+/** 清「残留」的模块回退锁；清了返回 true。见上面注释里的根因。 */
+function clearStaleProfilesModuleLock(why) {
+  const info = readProfilesModuleLock()
+  if (!info) return false
+  const stale = !info.alive || info.ageMs > STALE_MODULE_LOCK_MS
+  if (!stale) {
+    console.log(`[akdagent] profiles/node_modules.lock 仍被进程 ${info.pid || '?'} 持有`
+      + `（锁龄 ${Math.round(info.ageMs / 1000)}s）⇒ 保留`)
+    return false
+  }
+  try {
+    fs.rmSync(info.path, { force: true })
+    console.log(`[akdagent] 清掉残留的 profiles/node_modules.lock（pid=${info.pid || '?'}`
+      + ` 存活=${info.alive} 锁龄=${Math.round(info.ageMs / 1000)}s · ${why}）`)
+    return true
+  } catch (e) {
+    console.log('[akdagent] 清理 profiles/node_modules.lock 失败：' + ((e && e.message) || e))
+    return false
+  }
+}
+
 /** P13：保证内嵌 host 的 profile 里有 `mcp-akdagent` 注册，且指向**随包分发**的 server。
  *
  * 为什么需要：干净用户机上既没有开发机那份 `server/dist`，profile 里也没有注册
@@ -1186,6 +1243,10 @@ async function bringUpHost(attempt) {
   /* 每次都要跑：同步凭据/设置 + 规范化 + 起宿主前的自检自愈。
    * （2026-09-26 的教训：这段以前挂在 spawnHost 里 ⇒ 复用孤儿宿主时整段被跳过。） */
   ensureAkdagentDshHome()
+  /* 🆕 2026-11-12（用户报「启动失败 · atomic-write: timed out waiting for the writer lock at
+   *   …\profiles\node_modules.lock」）：起宿主前先把**残留**的回退锁清一次 —— 上一次宿主被
+   *   killTree 后锁文件会留在原地，PID 被复用就会永久卡死后来者。判定/阈值见函数上方注释。 */
+  clearStaleProfilesModuleLock('spawn attempt ' + (attempt + 1))
   /* 🆕 2026-10-07：老的自定义提供方补 `apiKeyEnv`（用户报「保存了也显示未配置」的那个 bug 的产物）。
    * 放在起宿主**之前**：宿主读 settings 的那一刻它就得在。 */
   migratePiProviderKeyEnvs()
@@ -5253,9 +5314,21 @@ app.whenReady().then(async () => {
     }
     if (!hostUp) {
       const tail = hostStderrTail.slice().reverse().find((l) => /error|failed|FATAL|unknown|refus/i.test(l)) || ''
+      /* 🆕 2026-11-12：撞上 dsh 的模块回退锁时别只说"起不来"——把锁的现状摆出来并顺手清掉。
+       *   此时已确认起不来，清锁不会踹掉正在干活的宿主（活锁会被保留，见函数上方注释）。 */
+      let lockNote = ''
+      if (/writer lock/i.test(tail)) {
+        const cleared = clearStaleProfilesModuleLock('final failure')
+        const info = readProfilesModuleLock()
+        lockNote = '\n模块回退锁：' + (info
+          ? `仍在（pid=${info.pid || '?'} 存活=${info.alive} 锁龄=${Math.round(info.ageMs / 1000)}s）`
+          : '已不存在')
+          + (cleared ? '，**已清理残留锁** —— 请重新启动 AKDAgent' : '')
+      }
       throw new Error('内嵌宿主起不来：' + ((lastErr && lastErr.message) || '未知原因')
         + (hostExitInfo ? `（宿主退出 code=${hostExitInfo.code}）` : '')
-        + (tail ? '\n宿主最后一条错误：' + tail : ''))
+        + (tail ? '\n宿主最后一条错误：' + tail : '')
+        + lockNote)
     }
     adoptOrphanSessions()          // fire-and-forget：把段表外的早期孤儿会话登记进来（能显示/能导出）
     // 启动自检①：宿主版本向前更新时，去查 API 文档站时间戳、提示是否要更新本地 api 文档
