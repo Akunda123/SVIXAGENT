@@ -334,6 +334,13 @@
   .edge-ne, .edge-sw { cursor:nesw-resize; } .edge-nw, .edge-se { cursor:nwse-resize; }
   .edge-ne { right:-4px; top:-4px; } .edge-nw { left:-4px; top:-4px; }
   .edge-se { right:-4px; bottom:-4px; } .edge-sw { left:-4px; bottom:-4px; }
+  /* 公式与图表（2026-11-13，vendor 取自 PR #11） */
+  .out-text .katex { font-size: 1em; }
+  .out-text .katex-display { margin: 8px 0; overflow-x: auto; overflow-y: hidden; }
+  .out-text .mermaid-dg { margin: 8px 0; padding: 8px; background: rgba(0,0,0,.22); border-radius: 8px; overflow-x: auto; white-space: pre-wrap; font: 11px/1.5 ui-monospace, monospace; color: #9aa3b2; }
+  .out-text .mermaid-dg[data-processed="true"] { white-space: normal; color: inherit; }
+  .out-text .mermaid-dg.mermaid-error { border: 1px solid rgba(255,107,107,.5); }
+  .out-text .md-table { max-width: 100%; overflow-x: auto; }
 </style>
 </head>
 <body>
@@ -397,6 +404,10 @@
   </div>
 </div>
 
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/dompurify/purify.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/mermaid/mermaid.min.js"></script>
 <script src="vendor/markdown-it-15.0.2.min.js"></script>
 <script src="chat-markdown.js"></script>
 <script src="orb-window-ui.js"></script>
@@ -640,6 +651,14 @@
   let connHideTimer = null
 
   function scrollToBottom() { chatBody.scrollTop = chatBody.scrollHeight }
+
+  /* 链接一律外开（Electron 窗口内导航会把整个 UI 换掉） */
+  chatBody.addEventListener('click', (event) => {
+    const link = event.target.closest && event.target.closest('.out-text a[href]')
+    if (!link) return
+    event.preventDefault()
+    if (window.akdagent && window.akdagent.openExternal) window.akdagent.openExternal(link.href)
+  })
 
   function appendMsg(role, text) {
     const m = document.createElement('div')
