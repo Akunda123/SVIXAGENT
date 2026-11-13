@@ -106,6 +106,18 @@ PANELUI.refreshSoon = function () {
    完整日志请读 %TEMP%\akdagent-panel-log-<host>.txt（桥一直在写）。 */
 /* [版本策略 2026-10-27] 面板版本 = 产品版本（本版 1.1.6 ⇒ versionNumber 116）。 */
 PANELUI.LOG_MAX = 5000
+
+/* 回答框只读守卫（issue #5 ⑤）：SV2.2.1 上 TextArea 的 readOnly 可能不生效 ⇒
+ * 每次重绘面板前检查 log 控件是否被用户改过，改过就写回权威内容。
+ * ⚠️ 只在**真的被改过**时写：本文件 L104 记录了「往长 TextArea 写文本可能写坏堆」，别频繁写。 */
+PANELUI.guardLog = function () {
+  try {
+    if (!PANELUI.widgets || !PANELUI.widgets.log) return
+    var cur = PANELUI.wGet(PANELUI.widgets.log)
+    var want = PANELUI.displayLog()
+    if (typeof cur === "string" && cur !== want) { PANELUI.wSet(PANELUI.widgets.log, want) }
+  } catch (e) { /* 没有控件/宿主忙时忽略 */ }
+}
 PANELUI.displayLog = function () {
   var s = String(PANELUI.log || '')
   return s.length > PANELUI.LOG_MAX ? s.slice(0, PANELUI.LOG_MAX) : s
@@ -505,6 +517,7 @@ PANELUI.buildState = function () {
 }
 
 function getSidePanelSectionState() {
+  PANELUI.guardLog()   // 回答框只读守卫（issue #5 ⑤）
   var st = PANELUI.safe(PANELUI.buildState)
   if (st && typeof st === 'object' && st.rows) return st
   return { title: 'AKDAgent', rows: [
