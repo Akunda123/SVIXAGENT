@@ -78,7 +78,9 @@
     "orb.err.cancel": "停止失败",
     "orb.mic.title": "语音输入",
     "orb.mic.stop": "停止录音",
-    "orb.mic.transcribing": "识别中…"
+    "orb.mic.transcribing": "识别中…",
+    "ux.window.resize": "调整大小（{0}）",
+    "ux.window.orb": "悬浮球：拖动移动，点击展开"
   },
   "zh-Hant": {
     "orb.toolbar.reloadTitle": "恢復聊天記錄（重新載入全部段的歷史）",
@@ -159,7 +161,9 @@
     "orb.err.cancel": "停止失敗",
     "orb.mic.title": "語音輸入",
     "orb.mic.stop": "停止錄音",
-    "orb.mic.transcribing": "辨識中…"
+    "orb.mic.transcribing": "辨識中…",
+    "ux.window.resize": "調整大小（{0}）",
+    "ux.window.orb": "懸浮球：拖曳移動，點擊展開"
   },
   "en": {
     "orb.toolbar.reloadTitle": "Reload chat history (all segments)",
@@ -240,7 +244,9 @@
     "orb.err.cancel": "Failed to stop",
     "orb.mic.title": "Speech input (STT)",
     "orb.mic.stop": "Stop recording",
-    "orb.mic.transcribing": "Transcribing…"
+    "orb.mic.transcribing": "Transcribing…",
+    "ux.window.resize": "Resize ({0})",
+    "ux.window.orb": "Orb: drag to move, click to open"
   },
   "ja": {
     "orb.toolbar.reloadTitle": "チャット履歴を復元（全セグメントを再読み込み）",
@@ -321,6 +327,8 @@
     "orb.err.cancel": "停止に失敗しました",
     "orb.mic.title": "音声入力（STT）",
     "orb.mic.stop": "録音を停止",
-    "orb.mic.transcribing": "認識中…"
+    "orb.mic.transcribing": "認識中…",
+    "ux.window.resize": "サイズ変更（{0}）",
+    "ux.window.orb": "フローティングボール：ドラッグで移動、クリックで開く"
   }
 }

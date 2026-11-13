@@ -139,7 +139,8 @@
     "main.stt.model.std.name": "标准",
     "main.stt.model.std.desc": "流式，中英双语，200MB",
     "main.stt.model.precise.name": "高准",
-    "main.stt.model.precise.desc": "离线，中英+方言，217MB"
+    "main.stt.model.precise.desc": "离线，中英+方言，217MB",
+    "main.bridge.deployedNotRunning": "⚠️ 桥脚本已部署，但宿主里没有运行它（心跳过期/没启动）⇒ 请在 SV 里运行 AKDAgentBridge.lua。\n"
   },
   "zh-Hant": {
     "app.name": "AKDAgent",
@@ -281,7 +282,8 @@
     "main.stt.model.std.name": "標準",
     "main.stt.model.std.desc": "串流，中英雙語，200MB",
     "main.stt.model.precise.name": "高準",
-    "main.stt.model.precise.desc": "離線，中英＋方言，217MB"
+    "main.stt.model.precise.desc": "離線，中英＋方言，217MB",
+    "main.bridge.deployedNotRunning": "⚠️ 橋腳本已部署，但宿主裡沒有執行它（心跳過期/沒啟動）⇒ 請在 SV 裡執行 AKDAgentBridge.lua。\n"
   },
   "en": {
     "app.name": "AKDAgent",
@@ -423,7 +425,8 @@
     "main.stt.model.std.name": "Standard",
     "main.stt.model.std.desc": "Streaming · Chinese + English · 200MB",
     "main.stt.model.precise.name": "High accuracy",
-    "main.stt.model.precise.desc": "Offline · Chinese + English + dialects · 217MB"
+    "main.stt.model.precise.desc": "Offline · Chinese + English + dialects · 217MB",
+    "main.bridge.deployedNotRunning": "⚠️ The bridge script is installed but not running in the host (stale heartbeat / not started) ⇒ run AKDAgentBridge.lua inside SV.\n"
   },
   "ja": {
     "app.name": "AKDAgent",
@@ -565,6 +568,7 @@
     "main.stt.model.std.name": "標準",
     "main.stt.model.std.desc": "ストリーミング・中国語＋英語・200MB",
     "main.stt.model.precise.name": "高精度",
-    "main.stt.model.precise.desc": "オフライン・中国語＋英語＋方言・217MB"
+    "main.stt.model.precise.desc": "オフライン・中国語＋英語＋方言・217MB",
+    "main.bridge.deployedNotRunning": "⚠️ ブリッジスクリプトは配置済みですが、ホスト内で実行されていません（ハートビート切れ／未起動）⇒ SV 内で AKDAgentBridge.lua を実行してください。\n"
   }
 }

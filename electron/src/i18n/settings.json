@@ -5,7 +5,6 @@
     "settings.nav.sv": "SV 集成",
     "settings.nav.status": "状态",
     "settings.nav.about": "关于",
-
     "settings.common.save": "保存",
     "settings.common.close": "关闭",
     "settings.common.edit": "编辑",
@@ -17,7 +16,6 @@
     "settings.common.failure": "失败",
     "settings.common.addFailed": "添加失败",
     "settings.common.listSeparator": "；",
-
     "settings.model.title": "模型",
     "settings.model.refreshCatalog": "刷新模型清单",
     "settings.model.refreshing": "刷新中…",
@@ -72,7 +70,6 @@
     "settings.model.presetAdded": "已添加 {0}，请在卡片中填入 {1} 密钥。",
     "settings.model.customAdded": "已添加自定义提供方 {0}",
     "settings.model.routeRequired": "提供方 ID 不能为空",
-
     "settings.conv.title": "对话设置",
     "settings.conv.sub": "语言、推理等级等",
     "settings.conv.section.language": "语言",
@@ -101,7 +98,6 @@
     "settings.conv.sttModel": "使用模型",
     "settings.conv.sttHint": "下载后悬浮球对话面板显示语音图标",
     "settings.conv.sttNoModel": "（未下载模型）",
-
     "settings.stt.active": "已启用",
     "settings.stt.loading": "加载中",
     "settings.stt.downloaded": "已下载",
@@ -115,7 +111,6 @@
     "settings.stt.downloadAnyHint": "下载任一模型后，悬浮球对话面板将显示语音图标。",
     "settings.stt.switched": "已切换到 {0}。",
     "settings.stt.switchFailed": "切换失败：{0}",
-
     "settings.sv.title": "SV 集成",
     "settings.sv.sub": "配置各版本 Synthesizer V 的 scripts 目录，一键部署桥脚本并创建 Agent 工作目录。",
     "settings.sv.bridgeSource": "桥脚本源",
@@ -178,7 +173,7 @@
     "settings.sv.flatSection": "SV Flat 版（nofs JSON 编辑器）",
     "settings.sv.detecting": "检测中…",
     "settings.sv.reload": "重新加载",
-    "settings.sv.available": "可用",
+    "settings.sv.available": "已部署",
     "settings.sv.missing": "缺失",
     "settings.sv.noDirs": "尚未配置 scripts 目录，点击「自动检测」或手动添加。",
     "settings.sv.noDirsCta": "没配目录时，SV / IX 侧的工具都会用不了 —— 先点「自动检测」，或手动填上面那个路径。",
@@ -228,7 +223,6 @@
     "settings.sv.styleAdded": "已添加「{0}」（styles 共 {1} 条）—— 记得点「保存」写入文件",
     "settings.sv.savedWithBackup": "已保存（备份 → {0}）",
     "settings.sv.saveFailed": "保存失败：{0}",
-
     "settings.status.title": "状态",
     "settings.status.sub": "运行状态与快捷操作",
     "settings.status.runtime": "运行状态",
@@ -274,14 +268,17 @@
     "settings.status.resetOk": "已把悬浮球贴回当前屏幕右下角",
     "settings.status.resetFail": "悬浮球没在运行，无法复位位置",
     "settings.status.writingRegistry": "正在写入注册表…",
-
     "settings.about.title": "关于",
     "settings.about.version": "版本",
     "settings.about.feedback": "反馈 / 联系",
     "settings.about.contactBili": "B 站主页",
     "settings.about.contactRepo": "GitHub 仓库",
     "settings.about.bridgeInstall": "桥脚本安装",
-    "settings.about.bridgeDocLink": "AKDAgentBridge.lua → SV scripts 目录"
+    "settings.about.bridgeDocLink": "AKDAgentBridge.lua → SV scripts 目录",
+    "settings.conv.orbSize": "悬浮球大小",
+    "settings.conv.orbSizeHint": "立即生效（100% 为默认）",
+    "settings.conv.orbSizeApplied": "已调整为 {0}%",
+    "settings.conv.orbSizeFailed": "调整失败：{0}"
   },
   "zh-Hant": {
     "settings.nav.model": "模型設定",
@@ -289,7 +286,6 @@
     "settings.nav.sv": "SV 整合",
     "settings.nav.status": "狀態",
     "settings.nav.about": "關於",
-
     "settings.common.save": "儲存",
     "settings.common.close": "關閉",
     "settings.common.edit": "編輯",
@@ -301,7 +297,6 @@
     "settings.common.failure": "失敗",
     "settings.common.addFailed": "新增失敗",
     "settings.common.listSeparator": "；",
-
     "settings.model.title": "模型",
     "settings.model.refreshCatalog": "重新整理模型清單",
     "settings.model.refreshing": "重新整理中…",
@@ -356,7 +351,6 @@
     "settings.model.presetAdded": "已新增 {0}，請在卡片中填入 {1} 金鑰。",
     "settings.model.customAdded": "已新增自訂提供方 {0}",
     "settings.model.routeRequired": "提供方 ID 不能為空",
-
     "settings.conv.title": "對話設定",
     "settings.conv.sub": "語言、推理等級等",
     "settings.conv.section.language": "語言",
@@ -385,7 +379,6 @@
     "settings.conv.sttModel": "使用模型",
     "settings.conv.sttHint": "下載後懸浮球對話面板會顯示語音圖示",
     "settings.conv.sttNoModel": "（未下載模型）",
-
     "settings.stt.active": "已啟用",
     "settings.stt.loading": "載入中",
     "settings.stt.downloaded": "已下載",
@@ -399,7 +392,6 @@
     "settings.stt.downloadAnyHint": "下載任一模型後，懸浮球對話面板將顯示語音圖示。",
     "settings.stt.switched": "已切換至 {0}。",
     "settings.stt.switchFailed": "切換失敗：{0}",
-
     "settings.sv.title": "SV 整合",
     "settings.sv.sub": "設定各版本 Synthesizer V 的 scripts 目錄，一鍵部署橋腳本並建立 Agent 工作目錄。",
     "settings.sv.bridgeSource": "橋腳本來源",
@@ -462,7 +454,7 @@
     "settings.sv.flatSection": "SV Flat 版（nofs JSON 編輯器）",
     "settings.sv.detecting": "偵測中…",
     "settings.sv.reload": "重新載入",
-    "settings.sv.available": "可用",
+    "settings.sv.available": "已部署",
     "settings.sv.missing": "缺失",
     "settings.sv.noDirs": "尚未設定 scripts 目錄，點擊「自動偵測」或手動新增。",
     "settings.sv.noDirsCta": "沒設目錄時，SV / IX 側的工具都會用不了 —— 先點「自動偵測」，或手動填入上面那個路徑。",
@@ -512,7 +504,6 @@
     "settings.sv.styleAdded": "已新增「{0}」（styles 共 {1} 筆）—— 記得點「儲存」寫入檔案",
     "settings.sv.savedWithBackup": "已儲存（備份 → {0}）",
     "settings.sv.saveFailed": "儲存失敗：{0}",
-
     "settings.status.title": "狀態",
     "settings.status.sub": "執行狀態與快速操作",
     "settings.status.runtime": "執行狀態",
@@ -558,14 +549,17 @@
     "settings.status.resetOk": "已把懸浮球貼回目前螢幕右下角",
     "settings.status.resetFail": "懸浮球未在執行，無法復原位置",
     "settings.status.writingRegistry": "正在寫入登錄檔…",
-
     "settings.about.title": "關於",
     "settings.about.version": "版本",
     "settings.about.feedback": "回饋 / 聯絡",
     "settings.about.contactBili": "B 站主頁",
     "settings.about.contactRepo": "GitHub 儲存庫",
     "settings.about.bridgeInstall": "橋腳本安裝",
-    "settings.about.bridgeDocLink": "AKDAgentBridge.lua → SV scripts 目錄"
+    "settings.about.bridgeDocLink": "AKDAgentBridge.lua → SV scripts 目錄",
+    "settings.conv.orbSize": "懸浮球大小",
+    "settings.conv.orbSizeHint": "立即生效（100% 為預設）",
+    "settings.conv.orbSizeApplied": "已調整為 {0}%",
+    "settings.conv.orbSizeFailed": "調整失敗：{0}"
   },
   "en": {
     "settings.nav.model": "Models",
@@ -573,7 +567,6 @@
     "settings.nav.sv": "SV Integration",
     "settings.nav.status": "Status",
     "settings.nav.about": "About",
-
     "settings.common.save": "Save",
     "settings.common.close": "Close",
     "settings.common.edit": "Edit",
@@ -585,7 +578,6 @@
     "settings.common.failure": "Failed",
     "settings.common.addFailed": "Failed to add",
     "settings.common.listSeparator": "; ",
-
     "settings.model.title": "Models",
     "settings.model.refreshCatalog": "Refresh model list",
     "settings.model.refreshing": "Refreshing…",
@@ -640,7 +632,6 @@
     "settings.model.presetAdded": "Added {0} — enter the {1} key in its card.",
     "settings.model.customAdded": "Added custom provider {0}",
     "settings.model.routeRequired": "Provider ID is required",
-
     "settings.conv.title": "Conversation",
     "settings.conv.sub": "Language, reasoning effort, and more",
     "settings.conv.section.language": "Language",
@@ -669,7 +660,6 @@
     "settings.conv.sttModel": "Model in Use",
     "settings.conv.sttHint": "Once downloaded, the speech icon appears in the orb chat panel",
     "settings.conv.sttNoModel": "(No model downloaded)",
-
     "settings.stt.active": "Enabled",
     "settings.stt.loading": "Loading",
     "settings.stt.downloaded": "Downloaded",
@@ -683,7 +673,6 @@
     "settings.stt.downloadAnyHint": "Download any model and the speech icon appears in the orb chat panel.",
     "settings.stt.switched": "Switched to {0}.",
     "settings.stt.switchFailed": "Switch failed: {0}",
-
     "settings.sv.title": "SV Integration",
     "settings.sv.sub": "Configure the scripts folder for each Synthesizer V version, deploy the bridge script in one click, and create the Agent working folder.",
     "settings.sv.bridgeSource": "Bridge Script Source",
@@ -746,7 +735,7 @@
     "settings.sv.flatSection": "SV Flat (nofs JSON Editor)",
     "settings.sv.detecting": "Detecting…",
     "settings.sv.reload": "Reload",
-    "settings.sv.available": "Available",
+    "settings.sv.available": "Deployed",
     "settings.sv.missing": "Missing",
     "settings.sv.noDirs": "No scripts folder configured yet — click \"Auto-detect\" or add one manually.",
     "settings.sv.noDirsCta": "Without a folder, tools on the SV / IX side will not work — click \"Auto-detect\" first, or type the path above.",
@@ -796,7 +785,6 @@
     "settings.sv.styleAdded": "Added “{0}” ({1} styles total) — click Save to write the file",
     "settings.sv.savedWithBackup": "Saved (backup → {0})",
     "settings.sv.saveFailed": "Save failed: {0}",
-
     "settings.status.title": "Status",
     "settings.status.sub": "Runtime status and quick actions",
     "settings.status.runtime": "Runtime Status",
@@ -842,14 +830,17 @@
     "settings.status.resetOk": "The orb is back in the bottom-right corner of the current screen",
     "settings.status.resetFail": "The orb is not running, so its position cannot be reset",
     "settings.status.writingRegistry": "Writing to the registry…",
-
     "settings.about.title": "About",
     "settings.about.version": "Version",
     "settings.about.feedback": "Feedback / Contact",
     "settings.about.contactBili": "Bilibili",
     "settings.about.contactRepo": "GitHub repo",
     "settings.about.bridgeInstall": "Bridge Script Install",
-    "settings.about.bridgeDocLink": "AKDAgentBridge.lua → SV scripts folder"
+    "settings.about.bridgeDocLink": "AKDAgentBridge.lua → SV scripts folder",
+    "settings.conv.orbSize": "Orb size",
+    "settings.conv.orbSizeHint": "Applies immediately (100% = default)",
+    "settings.conv.orbSizeApplied": "Set to {0}%",
+    "settings.conv.orbSizeFailed": "Failed: {0}"
   },
   "ja": {
     "settings.nav.model": "モデル設定",
@@ -857,7 +848,6 @@
     "settings.nav.sv": "SV 連携",
     "settings.nav.status": "ステータス",
     "settings.nav.about": "このアプリについて",
-
     "settings.common.save": "保存",
     "settings.common.close": "閉じる",
     "settings.common.edit": "編集",
@@ -869,7 +859,6 @@
     "settings.common.failure": "失敗",
     "settings.common.addFailed": "追加に失敗しました",
     "settings.common.listSeparator": "、",
-
     "settings.model.title": "モデル",
     "settings.model.refreshCatalog": "モデル一覧を更新",
     "settings.model.refreshing": "更新中…",
@@ -924,7 +913,6 @@
     "settings.model.presetAdded": "{0} を追加しました。カードに {1} のキーを入力してください。",
     "settings.model.customAdded": "カスタムプロバイダー {0} を追加しました",
     "settings.model.routeRequired": "プロバイダー ID は必須です",
-
     "settings.conv.title": "会話設定",
     "settings.conv.sub": "言語、推論レベルなど",
     "settings.conv.section.language": "言語",
@@ -953,7 +941,6 @@
     "settings.conv.sttModel": "使用モデル",
     "settings.conv.sttHint": "ダウンロードすると、フローティングボールのチャットパネルに音声アイコンが表示されます",
     "settings.conv.sttNoModel": "（モデル未ダウンロード）",
-
     "settings.stt.active": "有効",
     "settings.stt.loading": "読み込み中",
     "settings.stt.downloaded": "ダウンロード済み",
@@ -967,7 +954,6 @@
     "settings.stt.downloadAnyHint": "いずれかのモデルをダウンロードすると、フローティングボールのチャットパネルに音声アイコンが表示されます。",
     "settings.stt.switched": "{0} に切り替えました。",
     "settings.stt.switchFailed": "切り替えに失敗しました: {0}",
-
     "settings.sv.title": "SV 連携",
     "settings.sv.sub": "各バージョンの Synthesizer V の scripts フォルダーを設定し、ブリッジスクリプトのワンクリックデプロイと Agent 作業フォルダーの作成を行います。",
     "settings.sv.bridgeSource": "ブリッジスクリプトのソース",
@@ -1030,7 +1016,7 @@
     "settings.sv.flatSection": "SV Flat 版（nofs JSON エディター）",
     "settings.sv.detecting": "検出中…",
     "settings.sv.reload": "再読み込み",
-    "settings.sv.available": "利用可能",
+    "settings.sv.available": "配置済み",
     "settings.sv.missing": "未検出",
     "settings.sv.noDirs": "scripts フォルダーが未設定です。「自動検出」をクリックするか手動で追加してください。",
     "settings.sv.noDirsCta": "フォルダー未設定の間は SV / IX 側のツールが使えません —— まず「自動検出」を押すか、上の欄にパスを入力してください。",
@@ -1080,7 +1066,6 @@
     "settings.sv.copyKeptExtra": "（extra も一緒に複製しました）",
     "settings.sv.savedWithBackup": "保存しました（バックアップ → {0}）",
     "settings.sv.saveFailed": "保存に失敗しました: {0}",
-
     "settings.status.title": "ステータス",
     "settings.status.sub": "実行状態とクイック操作",
     "settings.status.runtime": "実行状態",
@@ -1126,13 +1111,16 @@
     "settings.status.resetOk": "フローティングボールを現在の画面の右下に戻しました",
     "settings.status.resetFail": "フローティングボールが起動していないため、位置を戻せません",
     "settings.status.writingRegistry": "レジストリに書き込み中…",
-
     "settings.about.title": "このアプリについて",
     "settings.about.version": "バージョン",
     "settings.about.feedback": "フィードバック / 連絡先",
     "settings.about.contactBili": "Bilibili",
     "settings.about.contactRepo": "GitHub リポジトリ",
     "settings.about.bridgeInstall": "ブリッジスクリプトのインストール",
-    "settings.about.bridgeDocLink": "AKDAgentBridge.lua → SV scripts フォルダー"
+    "settings.about.bridgeDocLink": "AKDAgentBridge.lua → SV scripts フォルダー",
+    "settings.conv.orbSize": "フローティングボールのサイズ",
+    "settings.conv.orbSizeHint": "すぐに反映（100% が既定）",
+    "settings.conv.orbSizeApplied": "{0}% に変更しました",
+    "settings.conv.orbSizeFailed": "変更に失敗：{0}"
   }
 }

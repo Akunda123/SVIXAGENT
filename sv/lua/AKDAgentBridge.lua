@@ -92,7 +92,7 @@ local function trace(msg)
   end
 end
 
-local SCRIPT_TAG = "1.1.10"   -- 显示在 SV 脚本菜单里：便于区分"正常版 / 诊断版 / 备份"
+local SCRIPT_TAG = "1.1.11"   -- 显示在 SV 脚本菜单里：便于区分"正常版 / 诊断版 / 备份"
 
 function getClientInfo()
   if not _gcTraced then

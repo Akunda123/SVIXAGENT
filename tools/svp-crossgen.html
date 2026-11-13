@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SVP 跨代转换（SV1 → SV2）</title>
+<style>
+  :root { --bg:#16181d; --panel:#1e2129; --line:#2c313c; --fg:#e6e8ee; --dim:#9aa3b2; --acc:#5eb1ff; --ok:#43d17a; --warn:#ffb84d; --err:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--dim); font-size: 13px; margin-bottom: 22px; }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 34px 20px; text-align: center; background: var(--panel); transition: .15s; cursor: pointer; }
+  .drop:hover, .drop.over { border-color: var(--acc); background: #202634; }
+  .drop .big { font-size: 16px; margin-bottom: 6px; }
+  .drop .hint { color: var(--dim); font-size: 12px; }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+  button { background: var(--acc); color: #08131f; border: 0; border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  button.secondary { background: #2b323f; color: var(--fg); }
+  button:disabled { opacity: .45; cursor: default; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-top: 18px; }
+  .card h2 { font-size: 14px; margin: 0 0 10px; color: var(--dim); font-weight: 600; letter-spacing: .02em; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { padding: 5px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 500; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
+  .msg { margin-top: 12px; font-size: 13px; min-height: 20px; }
+  label.chk { display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 13px; cursor: pointer; }
+  code { background:#262c37; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .foot { margin-top: 26px; color: var(--dim); font-size: 12px; line-height: 1.9; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SVP 跨代转换（SV1 → SV2）</h1>
+  <div class="sub">
+    把 SV1（<code>version 153</code>）工程转成 SV2（<code>196</code>），并把音符属性里的 11 个音高参数搬进
+    <code>scriptData</code>（含 <code>dF0Left/dF0Right</code> 的**符号换算**与 <code>pF0Vbr</code> 的弧度→归一化）。
+    转换在浏览器本地完成，文件不会上传；原文件不会被改动。
+  </div>
+
+  <div class="drop" id="drop">
+    <div class="big">把 .svp 拖到这里</div>
+    <div class="hint">或点击选择文件 · 只处理 SV1（153）工程</div>
+  </div>
+  <input type="file" id="file" accept=".svp,application/json" hidden>
+
+  <div class="row">
+    <label class="chk"><input type="checkbox" id="flipDf0" checked> 换算 dF0Left / dF0Right 符号（推荐）</label>
+    <label class="chk"><input type="checkbox" id="flipPhase" checked> 换算 pF0Vbr（弧度 → 归一化）</label>
+  </div>
+
+  <div class="card" id="resultCard" hidden>
+    <h2>转换结果</h2>
+    <table id="stats"></table>
+    <div class="row">
+      <button id="download" disabled>下载转换后的 .svp</button>
+      <button id="reset" class="secondary">换一个文件</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="foot">
+    <b>说明</b><br>
+    ① 只支持 <code>version 153</code>（SV1）→ <code>196</code>（SV2）；已是 196/203 会直接提示。<br>
+    ② <code>dF0Left/dF0Right</code> 在 SV1 里符号表示"是否反向"（基准方向由旋律定），SV2 侧栏脚本里符号直接定方向 ⇒ 必须换算，否则音头/音尾方向会反。<br>
+    ③ <code>pF0Vbr</code>：SV1 文件是弧度（−π~π），SV2 脚本滑块是归一化（−1~1）⇒ 按 <code>rad / π</code> 换算。<br>
+    ④ 未引用的 library 组会被保留；打开后如果 SV2 丢弃它们属正常行为。<br>
+    ⑤ 转换后请在 SV2 里打开确认：音符数、各轨内容、侧栏参数显示。
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var PITCH_KEYS = ['tF0Offset', 'tF0Left', 'tF0Right', 'dF0Left', 'dF0Right', 'tF0VbrStart', 'tF0VbrLeft', 'tF0VbrRight', 'dF0Vbr', 'fF0Vbr', 'pF0Vbr'];
+  var DEFAULTS = { tF0Offset: 0, tF0Left: 0.07, tF0Right: 0.07, dF0Left: 0.15, dF0Right: 0.15, tF0VbrStart: 0.25, tF0VbrLeft: 0.2, tF0VbrRight: 0.2, dF0Vbr: 1, fF0Vbr: 5.5, pF0Vbr: 0 };
+
+  var dropEl = document.getElementById('drop');
+  var fileEl = document.getElementById('file');
+  var cardEl = document.getElementById('resultCard');
+  var statsEl = document.getElementById('stats');
+  var msgEl = document.getElementById('msg');
+  var dlEl = document.getElementById('download');
+  var resetEl = document.getElementById('reset');
+  var flipDf0El = document.getElementById('flipDf0');
+  var flipPhaseEl = document.getElementById('flipPhase');
+
+  var current = null; // { name, json, stats }
+
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16); crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    var h = []; for (var i = 0; i < 16; i++) h.push((b[i] + 0x100).toString(16).slice(1));
+    return h.slice(0, 4).join('') + '-' + h.slice(4, 6).join('') + '-' + h.slice(6, 8).join('') + '-' + h.slice(8, 10).join('') + '-' + h.slice(10).join('');
+  }
+  function hex16() {
+    var b = new Uint8Array(8); crypto.getRandomValues(b);
+    var s = ''; for (var i = 0; i < 8; i++) s += (b[i] + 0x100).toString(16).slice(1);
+    return s;
+  }
+
+  /* ── 读文件：剥尾部 NUL/空白后 JSON.parse ── */
+  function parseSvp(text) {
+    var t = String(text).replace(/[\s\u0000]+$/, '');
+    return JSON.parse(t);
+  }
+
+  function isFiniteNum(v) { return typeof v === 'number' && isFinite(v); }
+
+  /* ── 单组音符转换：符号换算 + 参数搬 scriptData + 音符升级到 SV2 ── */
+  function convertGroupNotes(notes, stats) {
+    if (!Array.isArray(notes) || !notes.length) return;
+    var order = notes.map(function (n, i) { return { n: n, i: i }; })
+      .sort(function (a, b) { return a.n.onset - b.n.onset; });
+
+    for (var k = 0; k < order.length; k++) {
+      var n = order[k].n;
+      var cur = n.pitch;
+      var prev = k > 0 ? order[k - 1].n.pitch : null;
+      var next = k < order.length - 1 ? order[k + 1].n.pitch : null;
+      var attrs = n.attributes || {};
+      var sd = n.scriptData || {};
+
+      if (typeof attrs.dF0Left === 'number') {
+        var vL = attrs.dF0Left;
+        if (flipDf0El.checked) {
+          var baseL = (prev === null) ? -1 : (cur > prev ? 1 : -1);
+          var dirL = vL < 0 ? -baseL : baseL;
+          var outL = dirL * Math.abs(vL);
+          if (outL !== vL) stats.flippedL++;
+          sd.dF0Left = outL;
+        } else {
+          sd.dF0Left = vL;
+        }
+        stats.keys++;
+      }
+      if (typeof attrs.dF0Right === 'number') {
+        var vR = attrs.dF0Right;
+        if (flipDf0El.checked) {
+          var baseR = (next === null) ? 1 : (next > cur ? -1 : 1);
+          var dirR = vR < 0 ? -baseR : baseR;
+          var outR = dirR * Math.abs(vR);
+          if (outR !== vR) stats.flippedR++;
+          sd.dF0Right = outR;
+        } else {
+          sd.dF0Right = vR;
+        }
+        stats.keys++;
+      }
+      for (var q = 0; q < PITCH_KEYS.length; q++) {
+        var key = PITCH_KEYS[q];
+        if (key === 'dF0Left' || key === 'dF0Right') continue;
+        if (typeof attrs[key] !== 'number') continue;
+        var val = attrs[key];
+        if (key === 'pF0Vbr' && flipPhaseEl.checked) {
+          val = val / Math.PI;
+          stats.flippedPhase++;
+        }
+        if (sd[key] === undefined) { sd[key] = val; stats.keys++; }
+      }
+      for (var r = 0; r < PITCH_KEYS.length; r++) delete attrs[PITCH_KEYS[r]];
+      n.attributes = attrs;
+      if (Object.keys(sd).length) n.scriptData = sd; else delete n.scriptData;
+
+      if (!n.uuid) { n.uuid = hex16(); stats.uuids++; }
+      if (!n.takes) n.takes = { activeTakeId: 0, takes: [{ id: 0, seedDuration: 0, seedPitch: 0, seedTimbre: 0, liked: false }] };
+      delete n.instantMode;
+      delete n.systemAttributes;
+      delete n.pitchTakes;
+      delete n.timbreTakes;
+      stats.notes++;
+    }
+  }
+
+  function fixGroupDef(g) {
+    if (!g) return g;
+    g.pitchControls = g.pitchControls || [];
+    g.musicalScale = g.musicalScale || { type: 'Major', root: 'C' };
+    var p = g.parameters || {};
+    ['pitchDelta', 'vibratoEnv', 'loudness', 'tension', 'breathiness', 'voicing', 'gender', 'toneShift', 'mouthOpening'].forEach(function (k) {
+      if (!p[k]) p[k] = { mode: 'cubic', points: [] };
+    });
+    g.parameters = p;
+    return g;
+  }
+
+  function fixRef(ref, instrumental) {
+    if (!ref) return ref;
+    if (!ref.uuid) ref.uuid = uuid();
+    if (ref.mute === undefined) ref.mute = false;
+    if (ref.voicePresetName === undefined) ref.voicePresetName = '';
+    if (!ref.takes) ref.takes = { activeTakeId: 0, takes: [{ id: 0, seedDuration: 0, seedPitch: 0, seedTimbre: 0, liked: false }] };
+    if (ref.timestampLMR === undefined) ref.timestampLMR = 0;
+    if (ref.timestampLRSR === undefined) ref.timestampLRSR = 0;
+    if (ref.isInstrumental === undefined) ref.isInstrumental = !!instrumental;
+    delete ref.systemPitchDelta;
+    delete ref.pitchTakes;
+    delete ref.timbreTakes;
+    delete ref.dictionary;
+    return ref;
+  }
+
+  /* ── 主转换 ── */
+  function convert(src) {
+    var j = JSON.parse(JSON.stringify(src));
+    var stats = { notes: 0, keys: 0, flippedL: 0, flippedR: 0, flippedPhase: 0, uuids: 0, migrated: 0, libBefore: 0, libAfter: 0 };
+
+    if (j.version !== 153) {
+      throw new Error('只支持 SV1（version 153）工程；当前 version = ' + j.version);
+    }
+
+    j.version = 196;
+    j.uuid = uuid();
+    j.projectMixer = j.projectMixer || { linkRoomSettings: true };
+    j.time = j.time || {};
+    if (j.time.startTimeSeconds === undefined) j.time.startTimeSeconds = 0;
+    j.renderConfig = j.renderConfig || {};
+    j.renderConfig.bypassPan = false;
+    j.renderConfig.bypassGain = false;
+    j.renderConfig.bypassEffects = false;
+
+    stats.libBefore = (j.library || []).length;
+
+    (j.library || []).forEach(function (g) {
+      fixGroupDef(g);
+      convertGroupNotes(g.notes || [], stats);
+    });
+
+    j.tracks = (j.tracks || []).map(function (t) {
+      var mg = t.mainGroup;
+      if (mg) {
+        fixGroupDef(mg);
+        if ((mg.notes || []).length) {
+          var libGroup = {
+            name: (t.name || 'Track') + ' 音符',
+            uuid: uuid(),
+            parameters: JSON.parse(JSON.stringify(mg.parameters)),
+            vocalModes: JSON.parse(JSON.stringify(mg.vocalModes || {})),
+            pitchControls: [],
+            notes: mg.notes,
+            musicalScale: { type: 'Major', root: 'C' }
+          };
+          convertGroupNotes(libGroup.notes, stats);
+          j.library.push(libGroup);
+          stats.migrated++;
+          t.groups = (t.groups || []).concat([{
+            uuid: uuid(),
+            groupID: libGroup.uuid,
+            blickAbsoluteBegin: 0,
+            blickAbsoluteEnd: -1,
+            blickOffset: 0,
+            pitchOffset: 0,
+            mute: false,
+            isInstrumental: false,
+            database: JSON.parse(JSON.stringify((t.mainRef && t.mainRef.database) || {})),
+            voice: JSON.parse(JSON.stringify((t.mainRef && t.mainRef.voice) || { vocalModeInherited: true, vocalModePreset: '', vocalModeParams: {} })),
+            voicePresetName: '',
+            takes: { activeTakeId: 0, takes: [{ id: 0, seedDuration: 0, seedPitch: 0, seedTimbre: 0, liked: false }] },
+            timestampLMR: 0,
+            timestampLRSR: 0
+          }]);
+          mg.notes = [];
+        }
+      }
+      fixRef(t.mainRef, t.mainRef && t.mainRef.isInstrumental);
+      (t.groups || []).forEach(function (g) { fixRef(g, false); });
+      return t;
+    });
+
+    stats.libAfter = j.library.length;
+    return { json: j, stats: stats };
+  }
+
+  /* ── 渲染统计 ── */
+  function renderStats(info) {
+    var s = info.stats;
+    var rows = [
+      ['文件', info.name],
+      ['版本', '153 → 196'],
+      ['音符总数', s.notes],
+      ['搬运参数（键）', s.keys],
+      ['dF0Left 符号换算', s.flippedL],
+      ['dF0Right 符号换算', s.flippedR],
+      ['pF0Vbr 相位换算', s.flippedPhase],
+      ['补 uuid 的音符', s.uuids],
+      ['迁出主组的轨道', s.migrated],
+      ['library 组数', s.libBefore + ' → ' + s.libAfter]
+    ];
+    var html = '';
+    rows.forEach(function (r) {
+      html += '<tr><td>' + r[0] + '</td><td class="num">' + r[1] + '</td></tr>';
+    });
+    statsEl.innerHTML = html;
+    cardEl.hidden = false;
+    dlEl.disabled = false;
+  }
+
+  function setMsg(text, cls) {
+    msgEl.textContent = text || '';
+    msgEl.className = 'msg ' + (cls || '');
+  }
+
+  /* ── 文件处理 ── */
+  function handleFile(f) {
+    if (!f) return;
+    if (!/\.svp$/i.test(f.name)) { setMsg('请选择 .svp 文件', 'err'); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var src = parseSvp(reader.result);
+        var out = convert(src);
+        current = { name: f.name.replace(/\.svp$/i, '-SV2.svp'), json: out.json, stats: out.stats };
+        renderStats({ name: f.name, stats: out.stats });
+        setMsg('转换完成。请下载后在 SV2 里打开确认。', 'ok');
+      } catch (e) {
+        current = null;
+        cardEl.hidden = true;
+        setMsg('转换失败：' + (e && e.message ? e.message : e), 'err');
+      }
+    };
+    reader.onerror = function () { setMsg('读取文件失败', 'err'); };
+    reader.readAsText(f, 'utf-8');
+  }
+
+  dropEl.addEventListener('click', function () { fileEl.click(); });
+  fileEl.addEventListener('change', function () { handleFile(fileEl.files && fileEl.files[0]); });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    dropEl.addEventListener(ev, function (e) { e.preventDefault(); dropEl.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    dropEl.addEventListener(ev, function (e) { e.preventDefault(); dropEl.classList.remove('over'); });
+  });
+  dropEl.addEventListener('drop', function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    handleFile(f);
+  });
+
+  dlEl.addEventListener('click', function () {
+    if (!current) return;
+    var blob = new Blob([JSON.stringify(current.json)], { type: 'application/json;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = current.name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    setMsg('已下载：' + current.name + '（原文件未改动）', 'ok');
+  });
+
+  resetEl.addEventListener('click', function () {
+    current = null; cardEl.hidden = true; fileEl.value = ''; setMsg('');
+  });
+
+  // 供命令行/自动化复用
+  window.SVP_CONVERT = { convert: convert, parseSvp: parseSvp, PITCH_KEYS: PITCH_KEYS, DEFAULTS: DEFAULTS };
+})();
+</script>
+</body>
+</html>

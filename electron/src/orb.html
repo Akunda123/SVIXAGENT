@@ -312,6 +312,28 @@
   .chat-file i { font-style:normal; opacity:.6; }
   .chat-file button { background:transparent; border:none; color:rgb(150,150,150); cursor:pointer; font-size:12px; line-height:1; padding:0 2px; }
   .chat-file button:hover { color:#e5484d; }
+  /* markdown 渲染补充样式（2026-11-13） */
+  .msg.assistant .out-text p { margin: 0 0 6px; }
+  .msg.assistant .out-text p:last-child { margin-bottom: 0; }
+  .msg.assistant .out-text h4 { margin: 8px 0 4px; font-size: 12.5px; font-weight: 700; }
+  .msg.assistant .out-text ul, .msg.assistant .out-text ol { margin: 4px 0 6px; padding-left: 18px; }
+  .msg.assistant .out-text li { margin: 1px 0; }
+  .msg.assistant .out-text code { background: rgba(255,255,255,.08); padding: 1px 4px; border-radius: 3px; font-size: 11px; }
+  .msg.assistant .out-text pre { background: rgba(0,0,0,.35); border-radius: 6px; padding: 8px; overflow: auto; margin: 6px 0; }
+  .msg.assistant .out-text pre code { background: none; padding: 0; }
+  .msg.assistant .out-text a { color: var(--theme-soft, #9ad86a); text-decoration: underline; }
+  /* 8 向拖拽手柄（2026-11-13 移植 PR #8）：透明无边框窗口用自绘手柄，别用原生 resize */
+  .chat-resize-handle { position:absolute; z-index:10; padding:0; border:0; background:transparent; touch-action:none; }
+  .chat-resize-handle:hover { background:rgba(var(--theme-rgb),.15); }
+  .chat-resize-handle:focus-visible { outline:2px solid var(--theme); outline-offset:-2px; }
+  .edge-n, .edge-s { left:8px; right:8px; height:8px; cursor:ns-resize; }
+  .edge-n { top:-4px; } .edge-s { bottom:-4px; }
+  .edge-e, .edge-w { top:8px; bottom:8px; width:8px; cursor:ew-resize; }
+  .edge-e { right:-4px; } .edge-w { left:-4px; }
+  .edge-ne, .edge-nw, .edge-se, .edge-sw { width:14px; height:14px; }
+  .edge-ne, .edge-sw { cursor:nesw-resize; } .edge-nw, .edge-se { cursor:nwse-resize; }
+  .edge-ne { right:-4px; top:-4px; } .edge-nw { left:-4px; top:-4px; }
+  .edge-se { right:-4px; bottom:-4px; } .edge-sw { left:-4px; bottom:-4px; }
 </style>
 </head>
 <body>
@@ -375,6 +397,9 @@
   </div>
 </div>
 
+<script src="vendor/markdown-it-15.0.2.min.js"></script>
+<script src="chat-markdown.js"></script>
+<script src="orb-window-ui.js"></script>
 <script>
   /* akdagent API 由 preload 注入：resize / setIgnore / dragStart / dragMove / dragEnd / onStatus */
   const orb = document.getElementById('orb')
@@ -436,11 +461,13 @@
   let zoneResizeTimer = null
 
   /* ── 动态窗口尺寸（主进程保持左下角锚定） ── */
+  let chatSize = { width: 372, height: 512 }   // 聊天窗尺寸（由主进程窗口几何器维护，存在 ui-prefs）
   function updateLayout() {
-    const w = chatOpen ? 372 : (labelShown ? 190 : 64)
-    const h = chatOpen ? 512 : 64
-    window.akdagent.resize(w, h)
+    const w = chatOpen ? chatSize.width : (labelShown ? 190 : 64)
+    const h = chatOpen ? chatSize.height : 64
+    window.akdagent.resize(w, h, chatOpen)
   }
+
 
   /* ── 区域外点击穿透：仅 orb/label/对话面板响应鼠标 ── */
   function setIgnore(ignore) {
@@ -449,6 +476,25 @@
       window.akdagent.setIgnore(ignore)
     }
   }
+  /* 拖动/8 向缩放（2026-11-13 移植 PR #8）：几何全部由主进程 orb-window.js 负责 */
+  let windowGestures = null
+  windowGestures = window.AKDWindowGestures.bind({
+    orb: document.getElementById('orb'),
+    label: document.getElementById('orb-label'),
+    header: document.querySelector('.chat-head'),
+    overlay: document.getElementById('chat-overlay'),
+    api: window.akdagent,
+    setIgnore: (v) => window.akdagent.setIgnore(v),
+    onEnd: (kind) => { clearTimeout(zoneResizeTimer); if (kind === 'move') requestAnimationFrame(updateLayout) },
+    toggle: () => setChatOpen(!chatOpen),
+    translate: (key, arg) => I.t(key, arg),
+  })
+  if (window.akdagent.onWindowGeometry) {
+    window.akdagent.onWindowGeometry((payload) => {
+      if (payload && payload.chatSize) { chatSize = payload.chatSize; updateLayout() }
+    })
+  }
+  if (window.akdagent.onOpenPanel) window.akdagent.onOpenPanel(() => setChatOpen(true))
   window.addEventListener('mousemove', (e) => {
     const interactive = e.target.closest('#orb, #orb-label, #chat-overlay')
     setIgnore(!interactive)
@@ -598,7 +644,7 @@
   function appendMsg(role, text) {
     const m = document.createElement('div')
     m.className = 'msg ' + role
-    m.textContent = text
+    if (role === 'assistant') { window.AKDMarkdown.render(m, text) } else { m.textContent = text }
     chatBody.appendChild(m)
     scrollToBottom()
     return m
@@ -700,7 +746,7 @@
           if (!c) continue
           if (c.type === 'text-delta') {
             node.outText += (c.text || '')
-            node.outEl.textContent = node.outText
+            window.AKDMarkdown.render(node.outEl, node.outText)
             scrollToBottom()
           } else if (c.type === 'reasoning-delta') {
             node.thinkText += (c.text || '')
@@ -1297,6 +1343,22 @@
    * 只有"单行 + 查得到这个路径"才当附件；否则**照常插进输入框**（不吞用户的粘贴）。 */
   chatText.addEventListener('paste', (e) => {
     const cd = e.clipboardData
+    /* ① 剪贴板里的**位图**：落临时文件后当附件（issue #5 ③） */
+    if (cd && cd.items && window.akdagent.saveClipboardImage) {
+      for (const it of cd.items) {
+        if (it.kind === 'file' && it.type && it.type.indexOf('image/') === 0) {
+          e.preventDefault()
+          const f = it.getAsFile()
+          if (!f) break
+          f.arrayBuffer()
+            .then((ab) => window.akdagent.saveClipboardImage(new Uint8Array(ab), f.type))
+            .then((r) => { if (r && r.ok) addPaths([r.path]); else flashAttach() })
+            .catch(() => flashAttach())
+          return
+        }
+      }
+    }
+    /* ② Explorer「复制为路径」→ 当附件（原逻辑） */
     const raw = cd ? cd.getData('text/plain') : ''
     if (!raw || /\n/.test(raw.trim())) return
     const bare = raw.trim().replace(/^"([\s\S]*)"$/, '$1')
@@ -1339,7 +1401,7 @@
     } else {
       node.thinkRow.style.display = 'none'
     }
-    if (text) { node.outText = text; node.outEl.textContent = text }
+    if (text) { node.outText = text; window.AKDMarkdown.render(node.outEl, text) }
   }
 
   /* 打开面板时恢复历史：**全量时间线**（跨所有段），段边界画「工程分隔线」，不清空 */

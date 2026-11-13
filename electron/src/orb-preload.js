@@ -53,9 +53,9 @@ contextBridge.exposeInMainWorld('svi18n', __i18n)
 
 contextBridge.exposeInMainWorld('akdagent', {
   toggle: () => ipcRenderer.send('akdagent-toggle-chat'),
-  dragStart: () => ipcRenderer.send('akdagent-drag-start'),
-  dragMove: (x, y) => ipcRenderer.send('akdagent-drag-move', x, y),
-  dragEnd: () => ipcRenderer.send('akdagent-drag-end'),
+  dragStart: (id) => ipcRenderer.send('akdagent-drag-start', id),
+  dragMove: (id) => ipcRenderer.send('akdagent-drag-move', id),
+  dragEnd: (id) => ipcRenderer.send('akdagent-drag-end', id),
   /** 右键菜单：上报屏幕坐标，主进程弹出原生上下文菜单 */
   showContextMenu: (x, y) => ipcRenderer.send('akdagent-context-menu', x, y),
   /** 主进程（右键菜单「显示/隐藏聊天」）请求切换文本面板 */
@@ -66,7 +66,14 @@ contextBridge.exposeInMainWorld('akdagent', {
   onHostType: (cb) => ipcRenderer.on('akdagent-host-type', (_e, type) => cb(type)),
   onStatus: (cb) => ipcRenderer.on('akdagent-status', (_e, ready) => cb(ready)),
   /** 动态调整窗口尺寸（主进程保持左下角锚定） */
-  resize: (w, h) => ipcRenderer.send('akdagent-resize', w, h),
+  resize: (w, h, open) => ipcRenderer.send('akdagent-resize', w, h, open),
+  /** 窗口拖拽/缩放（2026-11-13 移植 PR #8）：8 向拖拽 + 键盘调整，尺寸存 ui-prefs */
+  windowResizeStart: (id, edge) => ipcRenderer.send('akdagent-window-resize-start', id, edge),
+  windowResizeMove: (id) => ipcRenderer.send('akdagent-window-resize-move', id),
+  windowResizeEnd: (id) => ipcRenderer.send('akdagent-window-resize-end', id),
+  windowResizeKey: (edge, dx, dy) => ipcRenderer.send('akdagent-window-resize-key', edge, dx, dy),
+  onWindowGeometry: (cb) => ipcRenderer.on('akdagent-window-geometry', (_e, payload) => cb(payload)),
+  onOpenPanel: (cb) => ipcRenderer.on('akdagent-open-orb-panel', () => cb()),
   /** 点击穿透开关：true=区域外穿透，false=当前区域响应鼠标 */
   setIgnore: (ignore) => ipcRenderer.send('akdagent-set-ignore', ignore),
   /** STT：状态订阅 / 状态查询 / 识别音频（Float32Array 16kHz 单声道） */
@@ -87,6 +94,8 @@ contextBridge.exposeInMainWorld('akdagent', {
   },
   /** 路径存在性/类型（粘贴路径、拖目录都要先问一句）。不读内容、不写盘。 */
   fileStat: (p) => ipcRenderer.invoke('akdagent-file-stat', String(p == null ? '' : p)),
+  /** 剪贴板里的位图 → 临时文件（issue #5 ③） */
+  saveClipboardImage: (bytes, mime) => ipcRenderer.invoke('akdagent-save-clipboard-image', bytes, String(mime || 'image/png')),
   /** `.pdf` → 每页 PNG（识谱吃位图）⇒ 附件换成 PNG 路径。
    *  渲染与落盘都在主进程（隐藏窗 + Chromium 真 canvas）；这里只转发路径，**不读文件内容**。 */
   pdfRender: (p, opts) => ipcRenderer.invoke('akdagent-pdf-render', String(p == null ? '' : p), opts || {}),

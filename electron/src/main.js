@@ -14,6 +14,7 @@
  */
 'use strict'
 
+const { createOrbWindowController } = require('./orb-window')
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, nativeTheme, screen, shell, dialog, Notification, net: electronNet } = require('electron')
 const { spawn, spawnSync } = require('node:child_process')
 const { randomUUID } = require('node:crypto')
@@ -1374,7 +1375,6 @@ function tailOfLogLines(n) {
       .slice(-n).map((l) => redactForCrash(l).slice(0, 500))
   } catch { return [] }
 }
-let dragOffset = null
 
 // ── DSH Agent 代理状态（orb 对话面板的真实对话通道） ────────────────
 let hostPort = null            // 内嵌 host 端口（whenReady 中确定）
@@ -1769,6 +1769,8 @@ function createOrbWindow() {
   orbWin.webContents.on('did-finish-load', () => {
     if (!orbWin || orbWin.isDestroyed()) return
     resendOrbState()
+    /* 窗口几何（2026-11-13）：把存着的聊天窗尺寸推给页面，避免先按默认 372×512 画一帧 */
+    try { orbWindowCtl.emit() } catch { /* 控制器未就绪时忽略 */ }
     // 启动后强制校正位置：确保 orb 贴回工作区右下角（防止上次会话 resize 漂移出界）
     const { workArea } = screen.getDisplayNearestPoint(orbWin.getBounds())
     const w = 64
@@ -2458,7 +2460,12 @@ ipcMain.on('akdagent-check-bridge', async () => {
     const parts = []
     if (a.reason) parts.push(i18n.t('main.bridge.offlineDetail', first, a.reason))
     if (b && b.reason) parts.push(i18n.t('main.bridge.offlineDetail', second, b.reason))
-    reply(false, parts.join(i18n.t('main.bridge.reasonSep')) || i18n.t('main.bridge.offline'))
+    /* 2026-11-13（issue #5 ④）：分清"桥脚本没部署"和"部署了但宿主里没运行" ——
+     *   设置页的 SV 集成页只判"文件在不在"，状态页判心跳；两者文案必须互相解释，别让用户以为矛盾。 */
+    let installedAny = false
+    try { installedAny = svScriptsDirCandidates().some((d) => svDirInfo(d).bridgeInstalled) } catch { installedAny = false }
+    const head = installedAny ? i18n.t('main.bridge.deployedNotRunning') : ''
+    reply(false, head + (parts.join(i18n.t('main.bridge.reasonSep')) || i18n.t('main.bridge.offline')))
   } catch (e) {
     reply(false, i18n.t('main.bridge.checkFailed', e.message))
   }
@@ -3763,63 +3770,23 @@ ipcMain.handle('akdagent-set-pi-provider-fields', (_e, route, fields) => {
   return { ok: true, applied, profile: next }
 })
 
-let dragTimer = null
-ipcMain.on('akdagent-drag-start', () => {
-  if (!orbWin) return
-  const [x, y] = orbWin.getPosition()
-  const cursor = screen.getCursorScreenPoint()
-  // 绝对坐标法：记录按下时光标与窗口的偏移（getCursorScreenPoint 为 DIP，与 setPosition 一致）
-  dragOffset = { dx: cursor.x - x, dy: cursor.y - y }
-  // 主进程定时轮询光标定位——完全不依赖渲染层 mousemove 事件流
-  // （窗口移动会污染渲染层事件坐标，快速拖动时事件驱动版会偏移；
-  //   轮询每 8ms 直接问 OS 光标位置，稳定不漂移）
-  clearInterval(dragTimer)
-  dragTimer = setInterval(() => {
-    if (!dragOffset || !orbWin || orbWin.isDestroyed()) return
-    const c = screen.getCursorScreenPoint()
-    const tx = c.x - dragOffset.dx
-    const ty = c.y - dragOffset.dy
-    const [px, py] = orbWin.getPosition()
-    if (tx !== px || ty !== py) {
-      orbWin.setPosition(tx, ty)
-    }
-  }, 8)
-})
-ipcMain.on('akdagent-drag-move', () => {
-  // 渲染层无需传坐标；轮询由 drag-start 启动的定时器驱动
-})
-ipcMain.on('akdagent-drag-end', () => {
-  dragOffset = null
-  clearInterval(dragTimer)
-  dragTimer = null
-})
+/* ── 悬浮球窗口几何（2026-11-13 移植 PR #8）：拖动 / 8 向拖拽缩放 / 键盘调整 ──
+ *   `orb-window.js` 是唯一几何持有者：事件驱动 + 不可变原点，聊天窗尺寸存 ui-prefs。
+ *   （取代旧的 dragOffset 轮询与 orbScale 整体缩放） */
+function uiPrefsPath() { return path.join(app.getPath('userData'), 'ui-prefs.json') }
+function readUiPrefs() { try { return JSON.parse(fs.readFileSync(uiPrefsPath(), 'utf8')) || {} } catch { return {} } }
+function writeUiPrefs(p) { try { fs.writeFileSync(uiPrefsPath(), JSON.stringify(p, null, 2), 'utf8') } catch { /* 只读环境也允许缩放 */ } }
 
-// ── 动态窗口尺寸（右下角锚定：右缘固定、宽度增长时左移；下缘固定、高度增长时上移） ──
-ipcMain.on('akdagent-resize', (_e, w, h) => {
-  if (!orbWin || orbWin.isDestroyed()) return
-  if (dragOffset) return // 拖动中冻结 resize：窗口尺寸变化会使 dragOffset 失效，球漂移
-  const [cw, ch] = orbWin.getSize()
-  w = Math.max(64, Math.round(w))
-  h = Math.max(64, Math.round(h))
-  if (w === cw && h === ch) return
-  const [x, y] = orbWin.getPosition()
-  // 右下角锚定：宽增左移、高增上移；缩回时右缘/下缘保持
-  let newX = x + cw - w
-  let newY = y - (h - ch)
-  // 关键修复：clamp 到工作区，防止窗口位置漂移出屏幕（球体被切一半）
-  const { workArea } = screen.getDisplayNearestPoint({ x, y })
-  const maxX = workArea.x + workArea.width - w
-  const maxY = workArea.y + workArea.height - h
-  newX = Math.max(workArea.x, Math.min(newX, maxX))
-  newY = Math.max(workArea.y, Math.min(newY, maxY))
-  orbWin.setBounds({ x: newX, y: newY, width: w, height: h })
+const orbWindowCtl = createOrbWindowController({
+  getWindow: () => orbWin,
+  cursor: () => screen.getCursorScreenPoint(),
+  workArea: (p) => screen.getDisplayNearestPoint(p).workArea,
+  readPrefs: () => (readUiPrefs().chatSize || {}),
+  writePrefs: (size) => { const prefs = readUiPrefs(); prefs.chatSize = size; writeUiPrefs(prefs) },
+  notify: (payload) => { if (orbWin && !orbWin.isDestroyed()) orbWin.webContents.send('akdagent-window-geometry', payload) },
 })
+orbWindowCtl.register(ipcMain)
 
-// ── 点击穿透开关（渲染层根据鼠标位置调用） ──
-ipcMain.on('akdagent-set-ignore', (_e, ignore) => {
-  if (!orbWin || orbWin.isDestroyed()) return
-  orbWin.setIgnoreMouseEvents(!!ignore, { forward: true })
-})
 
 // ── DSH Agent 代理（orb 对话面板真实对话通道） ───────────────────────
 /* 契约（2026-09-21 换代：0.1.0-rc.5 的 apiproxy → 0.1.5-rc.2 的 Typert RPC）
@@ -4856,6 +4823,17 @@ ipcMain.handle('akdagent-auth-cancel', () => {
   } catch (e) { return { ok: false, why: (e && e.message) || String(e) } }
 })
 
+/* 剪贴板位图 → 临时文件（issue #5 ③：悬浮球发图片） */
+ipcMain.handle('akdagent-save-clipboard-image', (_e, data, mime) => {
+  try {
+    const buf = Buffer.isBuffer(data) ? data : Buffer.from(new Uint8Array(data))
+    const sub = String(mime || 'image/png').split('/')[1] || 'png'
+    const ext = sub.replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '') || 'png'
+    const out = path.join(app.getPath('temp'), 'akdagent-attach-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext)
+    fs.writeFileSync(out, buf)
+    return { ok: true, path: out, bytes: buf.length }
+  } catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) } }
+})
 ipcMain.handle('akdagent-file-stat', (_e, p) => {
   try {
     const full = path.resolve(String(p || '').trim())
