@@ -18,6 +18,8 @@ directories:
 files:
   - src/**/*
   - package.json
+  # 2026-11-13：排除改文件时留下的 .bak 备份（否则旧版 orb.html/main.js 会一起打进 asar）
+  - "!src/**/*.bak-*"
 
 # ⚠️ STT（语音输入）**不能待在 asar 里**（用户 2026-09-19 报的问题）：
 #   sherpa-onnx 的原生 addon 与 Electron ABI 不匹配 ⇒ 故意用**系统/内置 node 跑独立进程**（stt-server.js）；
