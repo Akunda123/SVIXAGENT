@@ -115,6 +115,11 @@ export async function separateVocals(inputPath: string, outDir?: string, model?:
     wavPath = prepped;
   }
 
+  if (model && model.startsWith("mel-roformer")) {
+    const { roformerSeparate } = await import("../src/audio/roformer-separate.mjs");
+    const r = await roformerSeparate(wavPath, out, model);
+    return { ...r, prepped } as any;
+  }
   const { separateAudio } = await import("../src/audio/mdx-separate.mjs");
   const res = await separateAudio(wavPath, out, model);
   return { ...res, prepped };

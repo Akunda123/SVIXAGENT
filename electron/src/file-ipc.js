@@ -100,11 +100,22 @@ function canServe(op, host = 'sv', dir, maxAgeSec = MAX_AGE_SEC) {
 function writeAtomic(file, text) {
   const tmp = `${file}.tmp`
   fs.writeFileSync(tmp, text, 'utf8')
-  fs.renameSync(tmp, file)          // Windows 的 rename 可覆盖（MoveFileEx REPLACE_EXISTING）
+  const sleep = (ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) {} }
+  let lastErr = null
+  // Windows: rename 到 Lua 桥正在读的文件会 EPERM/EBUSY → 重试，再退回直接写
+  for (let i = 0; i < 6; i++) {
+    try { fs.renameSync(tmp, file); return }
+    catch (e) { lastErr = e; if (!['EPERM', 'EBUSY', 'EACCES'].includes(e && e.code)) throw e; sleep(12) }
+  }
+  for (let i = 0; i < 6; i++) {
+    try { fs.writeFileSync(file, text, 'utf8'); try { fs.unlinkSync(tmp) } catch {} return }
+    catch (e) { lastErr = e; if (!['EPERM', 'EBUSY', 'EACCES'].includes(e && e.code)) throw e; sleep(12) }
+  }
+  throw lastErr
 }
 
 /** 发一个请求并等响应；**永不抛异常**（失败返回 {ok:false,error}），便于调用方统一处理 */
-async function fileIpcSend(op, args = {}, opts = {}) {
+async function fileIpcSendInner(op, args = {}, opts = {}) {
   const host = opts.host || 'sv'
   const dir = resolveIpcDir(opts.dir)
   const timeoutMs = opts.timeoutMs || 10000
@@ -132,6 +143,14 @@ async function fileIpcSend(op, args = {}, opts = {}) {
     await new Promise((r) => setTimeout(r, pollMs))
   }
   return { ok: false, error: i18n.t('main.ipc.noResponse', timeoutMs, seq), elapsedMs: Date.now() - t0, seq }
+}
+
+// 全局串行：不仅 svCall，probeBridge 的 get_project_info 轮询也走 fileIpcSend → 统一排队，防覆盖单槽 req
+let _ipcChain = Promise.resolve()
+function fileIpcSend(op, args = {}, opts = {}) {
+  const p = _ipcChain.then(() => fileIpcSendInner(op, args, opts))
+  _ipcChain = p.then(() => {}, () => {})
+  return p
 }
 
 module.exports = {

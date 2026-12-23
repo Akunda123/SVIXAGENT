@@ -33,6 +33,12 @@ export interface AnalyzeResult {
   confidence?: number;
   /** Krumhansl 调性置信度（0..1） */
   keyConfidence?: number;
+  
+  /** ITU-R BS.1770-4 集成响度 LUFS（K-weighting + 400ms/75% gate；null=太短/全静音） */
+  integratedLufs?: number | null;
+  lufsMethod?: string;
+  /** 精度提示：哪一项是粗测、更准该用什么工具 */
+  precisionNotes?: Record<string, string>;
   [k: string]: unknown;
 }
 
@@ -94,6 +100,7 @@ export async function analyzeAudio(inputPath: string, startSec = 0, endSec?: num
 
   const { detect, tempo, beatTrack } = await import("@audio/beat");
   const dsp = await import("./dsp.js");
+  const { integratedLufs } = await import("./lufs.js");
 
   const result: AnalyzeResult = {
     durationSec: Math.round((signal.length / sr) * 10) / 10,
@@ -181,6 +188,21 @@ export async function analyzeAudio(inputPath: string, startSec = 0, endSec?: num
       result.pitchHz = Math.round(pm);
     }
   } catch { /* skip */ }
+
+  // ITU-R BS.1770-4 集成响度（真 LUFS；RMS 不是 LUFS）
+  try {
+    const lu = integratedLufs(signal, sr);
+    result.integratedLufs = lu.integratedLufs;
+    result.lufsMethod = lu.lufsMethod;
+  } catch { /* skip */ }
+
+  result.precisionNotes = {
+    rms: "线性 RMS（不是 LUFS）→ 响度看 integratedLufs（BS.1770-4）",
+    bpm: "启发式拍点（@audio/beat），复杂节奏可能错拍 → 给 bpm 可重对齐；粗测",
+    key: "Krumhansl chroma 模板（粗测；转调/无调性易偏）→ 更准: sv_analyze_chord engine=chordnet（分段）",
+    pitchMedian: "单音高统计，对复音无意义 → 更准: sv_extract_notes（CREPE/GAME/RMVPE）",
+    spectralCentroid: "整体质心（粗测）",
+  };
 
   return result;
 }

@@ -1,7 +1,7 @@
 ---
 name: sv-pit-art
 description: SV2 彩蛋功能 —— 用音高线（PitchControlCurve）在钢琴窗里"画画"。利用 SV2 多条音高线可重叠且逐条渲染的特性，把 SVG 路径/文字轮廓/任意折线映射成时间×半音坐标，用一条曲线画一笔，组成图案。含已验证的 API 用法、坐标映射、笔画拆分、性能与限制、实测结论。⚠️ 开工前必读 §0：**画布必须锚定组内音符并夹进可见音高区间**（读 `getNavigation().getValueViewRange()`）、**点的 y 是相对 anchor pitch 的偏移量而非绝对音高**、**画完必须读回逐段核对**。触发：用音高线画图、pitch 画图、SV 彩蛋、在钢琴窗画图案/文字/logo、pitch art、把 SVG 画进 Synthesizer V、曲线重叠作图、图案画到天上/位置不对/顶到上限、曲线接缝断口等。
-version: 1.0.0
+version: 1.1.0
 ---
 
 # sv-pit-art —— 用音高线画画（SV2 彩蛋）
@@ -493,3 +493,4 @@ stroke(-1);        // 两条交叉 → 组成 X
 | `sv-scripting`（`references/08-pit-drawing.md`）| 音高线的**音乐性**用法（音头/颤音/音尾、重音检测、两代落地）。§8.10 指向本技能 |
 | `sv-project-format` | `.svp` 里 pitchControl 的存储格式（**注意：文件里是扁平数组，API 是成对数组**）|
 | `akdagent-protocol` | 通过桥远程执行这些脚本（**现役桥 = `sv/lua/AKDAgentBridge.lua`，文件通道**；`sv-bridge` 是已退役的 JS 剪贴板桥，只作历史） |
+| `sv-vocal-tuning` | 调声方法论（Pit 的音头/音尾/颤音/转音怎么画**好听**、张力/气声/响度怎么配合、咬字阶梯、听审闭环）——本技能讲"怎么画上"，它讲"画成什么样" |

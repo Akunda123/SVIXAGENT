@@ -339,12 +339,20 @@ function createPanelBridge(deps) {
     return false;
   }
 
-  /** 这条用户消息是系统/运行时注入的提示词或上下文压缩摘要吗？是 ⇒ 不显示在用户输入中 */
-  function isSystemInjectedUserMessage(text) {
+  /** 这条用户消息是系统/运行时注入的提示词或上下文压缩摘要吗？是 ⇒ 不显示在用户输入中
+   *  🆕 2026-12-16：**优先看 message.source.kind**（DSH 给每条消息都标了 source：只有 kind==='user'
+   *    才是真人打的；skill-catalog / agent-instructions / skill-invocation / plugin:* / session-reference … 都是注入）。
+   *    文本规则保留作兜底（老版本事件没 source），并补上 `<skill_content`（按名/工具加载的技能正文）与
+   *    `# IDE 实时上下文`（ide-context-injector 的注入）。 */
+  function isSystemInjectedUserMessage(text, msg) {
+    const src = msg && msg.source;
+    if (src && typeof src.kind === 'string' && src.kind !== 'user') return true;
     if (!text || typeof text !== 'string') return false;
     const t = text.trim();
     if (t.startsWith('Current runtime context.') || t.includes('runtime-context snapshots.')) return true;
     if (t.startsWith('<system-reminder>') || t.includes('<available_skills>') || t.includes('</system-reminder>')) return true;
+    if (t.includes('<skill_content') || t.includes('</skill_content>')) return true;
+    if (t.startsWith('# IDE 实时上下文')) return true;
     if (t.includes('<compacted-summary>') || t.includes('</compacted-summary>')) return true;
     if (t.includes('This is an automatically generated checkpoint condensing an earlier span')) return true;
     if (t.includes('You are now acting as a compaction engine for this AI coding assistant')) return true;
@@ -396,8 +404,9 @@ function createPanelBridge(deps) {
           flushStale();
           mirror.open = false;
         }
-        const t = textOfMessage(d.message);
-        if (t && !isPanelEcho(t) && !isSystemInjectedUserMessage(t)) emit({ kind: 'append', text: '< ' + t });
+        const msg = (d && d.message) || d;
+        const t = textOfMessage(msg);
+        if (t && !isPanelEcho(t) && !isSystemInjectedUserMessage(t, msg)) emit({ kind: 'append', text: '< ' + t });
         openTurn();
         break;
       }

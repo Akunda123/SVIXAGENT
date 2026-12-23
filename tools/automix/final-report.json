@@ -1,0 +1,64 @@
+{
+  "at": "2026-12-19T05:47:36.860Z",
+  "applied": {
+    "lead": 3,
+    "support": 0.89,
+    "master": 5.8,
+    "eq": "0:300Hz:-5dB:Q1.0"
+  },
+  "measured": {
+    "capActiveRms": -18.63,
+    "capPeak": -1.23,
+    "leadRms": -23.86,
+    "supRms": -28.12,
+    "leadPeak": -6.1,
+    "leadLowAfterEq": 52.3,
+    "crestActive": 17.76,
+    "stereoCorr": 1
+  },
+  "checks": [
+    {
+      "name": "master peak ≤ −1 dBFS",
+      "target": "≤ −1",
+      "actual": -1.23,
+      "pass": true
+    },
+    {
+      "name": "master active RMS −18±1.5 dBFS",
+      "target": "−18±1.5",
+      "actual": -18.63,
+      "pass": true
+    },
+    {
+      "name": "主唱比二声部 RMS 高 4±1 dB",
+      "target": "+4±1",
+      "actual": 4.26,
+      "pass": true
+    },
+    {
+      "name": "主唱峰 ≤ −6 dBFS",
+      "target": "≤ −6",
+      "actual": -6.1,
+      "pass": true
+    },
+    {
+      "name": "主唱 150–500Hz 占比（EQ 后，solo-lead capture）≤45%",
+      "target": "≤45",
+      "actual": 36,
+      "pass": true
+    },
+    {
+      "name": "主唱 crest（active，peak−activeRms）≤18 dB",
+      "target": "≤18",
+      "actual": 17.76,
+      "pass": true
+    },
+    {
+      "name": "立体声相关 >0",
+      "target": ">0",
+      "actual": 1,
+      "pass": true
+    }
+  ],
+  "pass": "7/7"
+}

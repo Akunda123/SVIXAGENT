@@ -60,7 +60,7 @@ console.log('== A+B 静态：源 `~/.dsh` 只读，写入目标是我们自己�
   if (/const OWNED_CREDENTIALS_PATH = path\.join\(AKDAGENT_DSH_HOME, '\.credentials\.yaml'\)/.test(main)) {
     ok('凭据写目标 = OWNED_CREDENTIALS_PATH（隔离家目录）');
   } else fail('没有 OWNED_CREDENTIALS_PATH ⇒ 看不清 key 写哪儿');
-  if (/const OWNED_SETTINGS_PATH = path\.join\(AKDAGENT_DSH_HOME, 'settings\.yaml'\)/.test(main)) {
+  if (/const OWNED_SETTINGS_PATH = path\.join\(AKDAGENT_DSH_HOME, 'akdagent\.yaml'\)/.test(main)) {
     ok('设置写目标 = OWNED_SETTINGS_PATH（隔离家目录）');
   } else fail('没有 OWNED_SETTINGS_PATH');
   if (/const SOURCE_SETTINGS_PATH = path\.join\(HOME_DIR, '\.dsh', 'settings\.yaml'\)/.test(main) &&
@@ -158,7 +158,7 @@ console.log('\n== B 行为：真跑一遍 —— 源目录必须**逐字节未�
     else fail('② 隔离那份没有正确导入/规范化：' + JSON.stringify(dstC));
     if (dstC && !/BAD-NAME/.test(dstC)) ok('③ 非法 ref 名没有进隔离那份（老扁平键被规范进 refs / 非法的丢掉）');
     else fail('③ 非法 ref 名进了隔离那份');
-    if (/preference:\s*ja/.test(read(path.join(home, 'settings.yaml')) || '')) ok('④ 设置首次从源只读导入');
+    if (/preference:\s*ja/.test(read(path.join(home, 'akdagent.yaml')) || '')) ok('④ 设置首次从源只读导入');
     else fail('④ 设置没有导入 ⇒ 用户原有的语言偏好丢了');
 
     // 改源 ⇒ 我们这份**不跟着变**（各管各的）
@@ -166,7 +166,7 @@ console.log('\n== B 行为：真跑一遍 —— 源目录必须**逐字节未�
     fs.writeFileSync(path.join(srcHome, '.credentials.yaml'),
       'DEEPSEEK_API_KEY: sk-flat-legacy-CHANGED\nBAD-NAME: x\n', 'utf8');
     H.ensureHome({ home, sourceHome: srcHome, dshRoot: DSH_ROOT, log: quiet });
-    if (/preference:\s*ja/.test(read(path.join(home, 'settings.yaml')) || '')) ok('⑤ 源改了设置 ⇒ 我们这份**不被覆盖**（各管各的）');
+    if (/preference:\s*ja/.test(read(path.join(home, 'akdagent.yaml')) || '')) ok('⑤ 源改了设置 ⇒ 我们这份**不被覆盖**（各管各的）');
     else fail('⑤ 源的设置把我们这份覆盖了（分离没做到位）');
     const dstC2 = read(path.join(home, '.credentials.yaml')) || '';
     if (/sk-flat-legacy-123456/.test(dstC2) && !/CHANGED/.test(dstC2)) {

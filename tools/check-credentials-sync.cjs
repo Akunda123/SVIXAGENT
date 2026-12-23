@@ -69,7 +69,7 @@ console.log('== A. 行为验证：干净机器序列（module=' + path.relative(
     // settings.yaml 同理（后填的模型配置也会漏）
     fs.writeFileSync(path.join(src, 'settings.yaml'), 'llm:\n  model: guard-model\n', 'utf8');
     H.ensureHome({ home, sourceHome: src, dshRoot: DSH_ROOT, log: quiet });
-    if (fs.existsSync(path.join(home, 'settings.yaml'))) ok('⑤ settings.yaml 也被补齐'); else fail('⑤ settings.yaml 没被补齐');
+    if (fs.existsSync(path.join(home, 'akdagent.yaml'))) ok('⑤ 源 settings.yaml → 我们的 akdagent.yaml 也被补齐（0.3.0 改名）'); else fail('⑤ akdagent.yaml 没被补齐');
 
     // ⑥ 存量用户真实状态：隔离家目录**已存在**且里面是一份空/旧的凭据 ⇒ 也必须被覆盖成源里那份
     //    （这是本次事故的存量形态：老用户升级前就已经踩过，升级后要能自愈）

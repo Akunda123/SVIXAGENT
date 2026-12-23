@@ -1,0 +1,54 @@
+{
+  "at": "2026-12-19T05:37:59.088Z",
+  "applied": {
+    "lead": 3.08,
+    "support": 0.89,
+    "master": 4.26
+  },
+  "measured": {
+    "cap": -18.38,
+    "capPeak": -1.12,
+    "leadRms": -23.68,
+    "supRms": -28.06,
+    "leadPeak": -6.08
+  },
+  "checks": [
+    {
+      "name": "master peak ≤ −1 dBFS",
+      "target": "≤ -1",
+      "actual": -1.12,
+      "pass": true
+    },
+    {
+      "name": "master active RMS −18±1.5 dBFS",
+      "target": "-18±1.5",
+      "actual": -18.38,
+      "pass": true
+    },
+    {
+      "name": "主唱比二声部 RMS 高 4±1 dB",
+      "target": "+4±1",
+      "actual": 4.38,
+      "pass": true
+    },
+    {
+      "name": "主唱峰 ≤ −6 dBFS",
+      "target": "≤ -6",
+      "actual": -6.08,
+      "pass": true
+    },
+    {
+      "name": "主唱 150–500Hz 占比 ≤45%",
+      "target": "≤ 45",
+      "actual": 58.3,
+      "pass": false
+    },
+    {
+      "name": "主唱 crest ≤18 dB",
+      "target": "≤ 18",
+      "actual": 27.93,
+      "pass": false
+    }
+  ],
+  "pass": "4/6"
+}

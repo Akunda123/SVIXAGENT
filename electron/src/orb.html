@@ -365,6 +365,7 @@
         <button id="chat-reload" title="恢复聊天记录（重新加载全部段的历史）" data-i18n-title="orb.toolbar.reloadTitle">⟳</button>
         <button id="chat-new" title="新会话（在当前工程段内插一个分界，不清空显示）" data-i18n-title="orb.toolbar.newTitle">↻</button>
         <button id="chat-export" title="导出本工程会话为 md（导出后该段不再喂模型）" data-i18n-title="orb.toolbar.exportTitle">⇩</button>
+      <button id="chat-f0" title="F0 调声窗口（音高线）" style="display:flex;align-items:center;padding:2px 4px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12 C5 4, 8 4, 11 12 S17 20, 22 12"/></svg></button>
         <button id="chat-close" title="关闭" data-i18n-title="orb.toolbar.closeTitle">✕</button>
       </div>
     </div>
@@ -582,9 +583,7 @@
       loadHistory()
     }
   }
-  orb.addEventListener('click', () => {
-    setChatOpen(!chatOpen)
-  })
+  // (orb click → toggle 交由 orb-window-ui.js 的 windowGestures 统一处理；这里再有监听会一次点击 toggle 两下)
   document.getElementById('chat-close').addEventListener('click', () => {
     setChatOpen(false)
   })
@@ -610,6 +609,8 @@
   })
 
   /* ── 导出按钮：把当前工程段写成 md（导出后该段不再喂模型）── */
+  const f0Btn = document.getElementById('chat-f0')
+  if (f0Btn) f0Btn.addEventListener('click', () => { try { window.akdagent.openF0() } catch (e) {} })
   const exportBtn = document.getElementById('chat-export')
   if (exportBtn) {
     exportBtn.addEventListener('click', () => {
@@ -820,8 +821,11 @@
         break
       }
       case 'user/message': {
-        const text = extractText(d.message)
-        if (text && text !== lastSentText) appendMsg('user', text)
+        /* DSH 的 user/message 事件 data 就是消息本体（SessionEventMap: 'user/message': UserMessage）；
+           兼容旧形状 d.message。注入内容（source.kind !== 'user'）不当用户消息显示。 */
+        const msg = (d && d.message) || d
+        const text = extractText(msg)
+        if (text && text !== lastSentText && !isInjectedUserMessage(text, msg)) appendMsg('user', text)
         break
       }
       case 'assistant/message': {
@@ -924,18 +928,27 @@
     const panelActions = panel.querySelector(':scope > .opt-actions')
     const perQ = []
     for (const q of qs) {
+      /* 🆕 2026-12-16：DSH 0.3.0 的同意卡（CUA：应用授权 / 系统键鼠）把**多语**文案放在
+       * `q.intent.display.{question,detail}`（en/zh/ja/…），而 `q.question` / `q.detail` 恒为英文。
+       * 有 display 就按当前界面语言取；没有就照旧用 q.question / q.detail。 */
+      const disp = q.intent && q.intent.kind === 'approval' && q.intent.display ? q.intent.display : null
+      const locTag = String((I.getLocale && I.getLocale()) || I.locale || document.documentElement.lang || '').toLowerCase()
+      const langKey = locTag.startsWith('zh') ? 'zh' : locTag.startsWith('ja') ? 'ja' : 'en'
+      const pickLoc = (x) => (x && typeof x === 'object' && (x[langKey] || x.zh || x.en)) || null
+      const qText = (disp && pickLoc(disp.question)) || q.question
+      const qDetail = (disp && pickLoc(disp.detail)) || q.detail
       const block = document.createElement('div')
       block.className = 'opt-q'
       block.style.marginBottom = '8px'
       const detail = document.createElement('div')
       detail.className = 'opt-detail'
-      detail.textContent = q.header ? `${q.header}：${q.question}` : q.question
+      detail.textContent = q.header ? `${q.header}：${qText}` : qText
       block.appendChild(detail)
-      if (q.detail) {
+      if (qDetail) {
         const sub = document.createElement('div')
         sub.className = 'opt-detail'
         sub.style.color = 'rgb(120,120,120)'
-        sub.textContent = q.detail
+        sub.textContent = qDetail
         block.appendChild(sub)
       }
       const actions = document.createElement('div')
@@ -943,11 +956,19 @@
       const entry = { q, selected: new Set() }
       perQ.push(entry)
       const opts = Array.isArray(q.options) ? q.options : []
+      /* CUA 同意卡的选项标签是 DSH 写死的英文（intent.approve / remember.*）⇒ 只在**显示**上翻一下，
+       * 提交时仍用原 label（wire 值必须是英文原串）。 */
+      const CUA_OPT_I18N = {
+        'Allow for this session': 'orb.question.cua.allowSession',
+        'Deny': 'orb.question.cua.deny',
+        'Always allow': 'orb.question.cua.alwaysAllow',
+        'Always deny': 'orb.question.cua.alwaysDeny',
+      }
       if (opts.length > 0) {
         for (const o of opts) {
           const b = document.createElement('button')
           b.className = 'opt-btn'
-          b.textContent = o.label
+          b.textContent = (disp && CUA_OPT_I18N[o.label]) ? I.t(CUA_OPT_I18N[o.label]) : o.label
           b.title = o.description || ''
           b.addEventListener('click', () => {
             if (q.multiSelect) {
@@ -1037,6 +1058,28 @@
   function extractReasoning(msg) {
     if (!msg || !Array.isArray(msg.content)) return ''
     return msg.content.filter((b) => b.type === 'reasoning').map((b) => b.text).join('').trim()
+  }
+
+  /* ── 注入消息过滤（2026-12-16 修）──
+     DSH 会把运行时注入的东西也记成 user/message：技能目录（source.kind=skill-catalog）、
+     工作区指令（agent-instructions）、按名/工具加载的技能正文（skill-invocation，文本是
+     <skill_content name="…">…</skill_content>）、插件上下文（plugin:…，如 IDE 实时上下文）、
+     会话引用（session-reference）… 它们不该当"用户说的话"显示。
+     判据优先看 message.source.kind：只有 kind === 'user' 才是真人打的；文案规则只作兜底
+     （老版本事件没有 source 时）。 */
+  function isInjectedUserMessage(text, msg) {
+    const src = msg && msg.source
+    if (src && typeof src.kind === 'string' && src.kind !== 'user') return true
+    const t = String(text == null ? '' : text).trim()
+    if (!t) return false
+    if (t.startsWith('Current runtime context.') || t.includes('runtime-context snapshots.')) return true
+    if (t.startsWith('<system-reminder>') || t.includes('<available_skills>') || t.includes('</system-reminder>')) return true
+    if (t.includes('<skill_content') || t.includes('</skill_content>')) return true
+    if (t.startsWith('# IDE 实时上下文')) return true
+    if (t.includes('<compacted-summary>') || t.includes('</compacted-summary>')) return true
+    if (t.includes('This is an automatically generated checkpoint condensing an earlier span')) return true
+    if (t.includes('You are now acting as a compaction engine for this AI coding assistant')) return true
+    return false
   }
 
   let lastSentText = null
@@ -1462,8 +1505,9 @@
           appendSegSeparator(seg)      // 段边界：工程分隔线（含临时/新会话/已导出标注）
         }
         if (ev.type === 'user/message') {
-          const t = extractText(ev.data && (ev.data.message || ev.data))
-          if (t) appendMsg('user', t)
+          const msg = ev.data && (ev.data.message || ev.data)
+          const t = extractText(msg)
+          if (t && !isInjectedUserMessage(t, msg)) appendMsg('user', t)
         } else if (ev.type === 'assistant/message') {
           renderHistoryAssistant(ev)
         }
@@ -1730,5 +1774,6 @@
     try { renderOrbPill() } catch (e) { console.error('[i18n] 重排球状态 tooltip 失败：' + e.message) }
   })
 </script>
-</body>
+
+<script>(function(){var el=null;function tick(){try{ if(!el) el=document.getElementById('daw-dot'); if(!el||!window.akdagent||!window.akdagent.dawStatus) return; window.akdagent.dawStatus().then(function(s){ el.classList.toggle('alive',!!(s&&s.alive)); el.classList.toggle('on',!!(s&&s.receiving)); el.title = s&&s.alive ? ('音频模式 ' +(s.receiving?'接收声音中 ':'已连接 ')+(s.peak||0).toFixed(3)) : '音频模式未运行'; }).catch(function(){}); }catch(e){} } setInterval(tick,1000); tick(); })();</script></body>
 </html>

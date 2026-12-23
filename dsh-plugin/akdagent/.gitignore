@@ -1,0 +1,5 @@
+# 组装产物（由 tools/build-dsh-plugin.cjs 生成，≈560 MB；遵循仓库原则不进库）
+# 注意：package.json 的 files 显式列了 skills/sv/vendor，npm pack 会照收（.gitignore 不影响 files 白名单）。
+vendor/
+skills/
+sv/

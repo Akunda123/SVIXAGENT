@@ -130,6 +130,14 @@ for ARCH in "${ARCHS[@]}"; do
   say "   ✓ 产物在 electron/release/"
 
   say ""
+  say "== 3.5　DSH 插件包（独立 .tgz，与 dmg/zip 并列）=="
+  if node "$REPO_DIR/tools/pack-dsh-plugin.cjs" --runtime "$REPO_DIR/dist/server-runtime" --out "$ELECTRON_DIR/release"; then
+    say "   ✓ 插件包在 electron/release/"
+  else
+    say "   ! DSH 插件包失败（不影响上面的 dmg/zip）"
+  fi
+
+  say ""
   say "== 4. 本机可跑性（ad-hoc 签名）=="
   # Apple Silicon 上未签名的 app 常打不开（bundle 里资源被改过 ⇒ 签名失效）；
   # ad-hoc 签名不需要任何证书，是"自己跑起来"的正路。有正式证书时跳过这一步。

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>F0 调声</title>
+<style>
+  /* 背景 / 配色 / 字体沿用帮助页（help/index.html 的 bg.png + scrim + SV2 主题值） */
+  :root {
+    --sv-bg: #232325; --sv-panel: #2d2b2e; --sv-input: #3c3a3d; --sv-disabled: #343235;
+    --sv-border: #343235; --sv-border-strong: #3c3a3d;
+    --sv-active: #ebe1ec; --sv-active-text: #232325;
+    --sv-note: #7eb12e; --sv-text: #ffffff; --sv-muted: rgba(255,255,255,.78);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--sv-bg); color: var(--sv-text); overflow: hidden;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #bgimg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+  #scrim { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(120% 105% at 50% 50%, rgba(35,35,37,.16) 0%, rgba(35,35,37,.58) 72%, rgba(35,35,37,.86) 100%),
+      linear-gradient(180deg, rgba(35,35,37,.40) 0%, rgba(35,35,37,.08) 42%, rgba(35,35,37,.50) 100%);
+  }
+  .stage { position: relative; z-index: 1; height: 100%; overflow: auto; padding: 18px 22px 22px; }
+  h1 { margin: 0 0 2px; font-size: 19px; font-weight: 600; }
+  .sub { color: var(--sv-muted); font-size: 12px; margin-bottom: 12px; }
+
+  #thumb-wrap { background: rgba(45,43,46,.78); border: 1px solid var(--sv-border-strong);
+    border-radius: 12px; padding: 8px; margin-bottom: 14px; }
+  #thumb { display: block; width: 100%; height: 190px; border-radius: 8px; background: rgba(35,35,37,.55); }
+
+  .controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: rgba(45,43,46,.78); border: 1px solid var(--sv-border-strong); border-radius: 12px;
+    padding: 12px 14px; }
+  label { font-size: 13px; color: var(--sv-text); display: flex; align-items: center; gap: 8px; }
+  select { background: var(--sv-input); color: var(--sv-text); border: 1px solid var(--sv-border-strong);
+    border-radius: 7px; padding: 6px 10px; font: inherit; font-size: 13px; min-width: 180px; }
+  input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--sv-note); }
+  button { background: var(--sv-note); color: #142000; border: 0; border-radius: 8px;
+    padding: 8px 22px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.ghost { background: var(--sv-input); color: var(--sv-text); border: 1px solid var(--sv-border-strong); font-weight: 400; }
+  #bridge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sv-muted); margin-left: 12px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #666; display: inline-block; }
+  .dot.on { background: #7eb12e; box-shadow: 0 0 6px rgba(126,177,46,.8); }
+  .dot.off { background: #e5484d; }
+  #status { margin-left: auto; color: var(--sv-muted); font-size: 12px; }
+  .hint { color: var(--sv-muted); font-size: 12px; margin-top: 10px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<img id="bgimg" src="help/bg.png" alt="">
+<div id="scrim"></div>
+<div class="stage">
+  <h1>F0 调声</h1>
+
+  <div id="thumb-wrap"><canvas id="thumb"></canvas></div>
+
+  <div class="controls">
+    <label>风格
+      <select id="style"></select>
+    </label>
+    <label><input type="checkbox" id="split"> 拆分修饰音符</label>
+    <label title="写入音头 / 音尾锚点（pitchDelta）"><input type="checkbox" id="ht" checked> 音头/音尾</label>
+    <label title="写入颤音（vibratoEnv / dF0Vbr / scriptData）"><input type="checkbox" id="vib" checked> 颤音</label>
+    <label title="颤音强度系数：乘在 dF0Vbr 上（1=原样，0=不加重，>1=更强）">颤音强度
+      <input type="range" id="vibscale" min="0" max="2" step="0.05" value="1" style="width:70px"> <span id="vibscale-v">1.00</span>
+    </label>
+    <label>量化
+      <select id="quant" title="拆分分界点吸附到这个网格">
+        <option value="0.5">1/8 音符</option>
+        <option value="0.25" selected>1/16 音符</option>
+        <option value="0.125">1/32 音符</option>
+      </select>
+    </label>
+    <label>短音符阈值
+      <select id="minlen" title="短于这个时值的音符不拆">
+        <option value="2" selected>2× 量化</option>
+        <option value="4">4× 量化</option>
+        <option value="8">8× 量化</option>
+        <option value="-1">无</option>
+      </select>
+    </label>
+    <label title="情感强度：LLM 权重对音高线的影响程度（0=忽略权重，1=完全按权重）">情感强度
+      <input type="range" id="winf" min="0" max="1" step="0.05" value="0.5" style="width:70px"> <span id="winf-v">0.5</span>
+    </label>
+    <button id="calc" type="button">计算</button>
+    <button id="refresh" type="button" class="ghost">刷新音符</button>
+    <span id="bridge"><span id="bridge-dot" class="dot"></span><span id="bridge-text">桥 …</span></span>
+    <span id="status">就绪</span>
+  </div>
+  <div class="hint" id="selhint" style="display:none">已选中 <span id="selcount">0</span> 个音符 · 仅处理选中音符</div>
+</div>
+<script>
+(function () {
+  /* canvas 缩略图：照 ACETool app/internal/web/assets/canvasmap.js 的画法
+     （小节尺 + 一条轨一行 + 音符按 pitch→y / onset→x 摆实心条），
+     配色用帮助页那套 SV2 主题值。 */
+  var RULER = 16, PAD = 8;
+  var api = window.f0style
+  var state = { styles: [], cur: null, vector: null, split: false, notes: null, sel: [], dpr: 1, headTail: true, vibrato: true, vibratoScale: 1 }
+  var cv = document.getElementById('thumb')
+  var sel = document.getElementById('style')
+  var chk = document.getElementById('split')
+  var quant = document.getElementById('quant')
+  var minlen = document.getElementById('minlen')
+  var htChk = document.getElementById('ht')
+  var vibChk = document.getElementById('vib')
+  var vibscaleEl = document.getElementById('vibscale')
+  var vibscaleV = document.getElementById('vibscale-v')
+  var winf = document.getElementById('winf')
+  var winfV = document.getElementById('winf-v')
+  var btn = document.getElementById('calc')
+  var statusEl = document.getElementById('status')
+  var selcount = document.getElementById('selcount')
+  var selhint = document.getElementById('selhint')
+  function updateSelHint() {
+    if (!selhint) return
+    if (state.sel && state.sel.length) { selhint.style.display = ''; selcount.textContent = String(state.sel.length) }
+    else selhint.style.display = 'none'
+  }
+
+  function setStatus(s) { statusEl.textContent = s }
+
+  function fitCanvas() {
+    var r = cv.getBoundingClientRect()
+    var dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1))
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr)
+    state.dpr = dpr
+    draw()
+  }
+
+  function msg(text) {
+    var g = cv.getContext('2d'); var dpr = state.dpr || 1
+    var W = cv.width / dpr, H = cv.height / dpr
+    g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    g.clearRect(0, 0, W, H)
+    g.fillStyle = '#8a97a6'
+    g.font = '12px "Microsoft YaHei UI",system-ui,sans-serif'
+    g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.fillText(text, W / 2, H / 2)
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'
+  }
+
+  function draw() {
+    var g = cv.getContext('2d'); var dpr = state.dpr || 1
+    var W = cv.width / dpr, H = cv.height / dpr
+    g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    g.clearRect(0, 0, W, H)
+    var notes = state.notes
+    if (notes == null) { msg('读 SV 音符中…（桥没连的话显示读不到）'); return }
+    if (!notes.length) { msg('当前组没有音符'); return }
+
+    var total = 0, lo = Infinity, hi = -Infinity
+    notes.forEach(function (n) {
+      total = Math.max(total, (n.onsetQuarter || 0) + (n.durationQuarter || 0))
+      lo = Math.min(lo, n.pitch); hi = Math.max(hi, n.pitch)
+    })
+    total = Math.max(total, 4)
+    var span = Math.max(1, hi - lo)
+    var w = Math.max(1, W - PAD * 2)
+    var top = RULER + 2
+    var rowH = H - top - 6
+    var bot = top + rowH - 5
+    var X = function (q) { return PAD + q / total * w }
+    var tpb = 4   // 4 拍一小节（缩略图刻度）
+    var bars = Math.ceil(total / tpb)
+    var step = bars > 60 ? 8 : (bars > 24 ? 4 : (bars > 12 ? 2 : 1))
+    g.font = '9px system-ui,sans-serif'
+    for (var b = 0; b <= bars; b++) {
+      var x = Math.round(X(b * tpb)) + .5
+      g.strokeStyle = (b % step === 0) ? '#3f434a' : '#33373e'
+      g.beginPath(); g.moveTo(x, RULER); g.lineTo(x, H); g.stroke()
+      if (b % step === 0) { g.fillStyle = '#9498a0'; g.fillText(String(b + 1), x + 2, 11) }
+    }
+    g.strokeStyle = '#3f434a'
+    g.beginPath(); g.moveTo(0, RULER + .5); g.lineTo(W, RULER + .5); g.stroke()
+
+    g.fillStyle = 'rgba(148,152,160,.06)'
+    g.fillRect(0, top - 2, W, rowH)
+
+    var selSet = {}
+    ;(state.sel || []).forEach(function (i) { selSet[i] = 1 })
+    notes.forEach(function (n, i) {
+      var isHi = !!selSet[i]
+      var y = bot - (n.pitch - lo) / span * (bot - top - 14) - 4
+      var nx0 = X(n.onsetQuarter || 0)
+      var nx1 = Math.max(nx0 + 1.2, X((n.onsetQuarter || 0) + (n.durationQuarter || 0)))
+      var nh = Math.max(3, Math.min(9, Math.round(rowH * 0.11)))
+      g.fillStyle = isHi ? 'rgba(126,177,46,.95)' : 'rgba(160,166,175,.85)'
+      g.fillRect(nx0, y, Math.max(1.2, nx1 - nx0), nh)
+      if (isHi) { g.strokeStyle = '#ebe1ec'; g.lineWidth = 1; g.strokeRect(nx0 - .5, y - .5, Math.max(1.2, nx1 - nx0) + 1, nh + 1) }
+    })
+
+    g.fillStyle = 'rgba(255,255,255,.62)'
+    g.font = '11px "Microsoft YaHei UI",system-ui,sans-serif'
+    g.fillText((state.sel && state.sel.length ? ('选中 ' + state.sel.length + ' / ') : '') + notes.length + ' 个音符', PAD + 2, H - 3)
+  }
+
+  function loadNotes() {
+    if (!api || !api.getNotes) { state.notes = null; draw(); return }
+    api.getNotes().then(function (r) {
+      if (!r || !r.ok) {
+        state.notes = null
+        updateSelHint()
+        msg('读不到音符：' + String((r && r.error) || '桥离线'))
+        return
+      }
+      state.notes = r.notes || []
+      state.sel = r.selected || []
+      updateSelHint()
+      draw()
+      setStatus('音符 ' + state.notes.length + ' 个 · 就绪')
+    }).catch(function (e) {
+      state.notes = null; updateSelHint(); msg('读不到音符：' + String((e && e.message) || e))
+    })
+  }
+
+  chk.addEventListener('change', function () { state.split = chk.checked; setStatus(chk.checked ? '已勾选：预览拆分修饰音符' : '就绪') })
+  function readMinLen() { var v = parseFloat(minlen.value); return v < 0 ? -1 : state.quant * v }
+  quant.addEventListener('change', function () { state.quant = parseFloat(quant.value); state.minLen = readMinLen(); setStatus('拆分量化：' + quant.options[quant.selectedIndex].text) })
+  minlen.addEventListener('change', function () { state.minLen = readMinLen(); setStatus(minlen.value === '-1' ? '短音符阈值：无（不限制）' : '短音符阈值：' + minlen.options[minlen.selectedIndex].text + ' = ' + state.minLen + ' 拍') })
+  state.quant = parseFloat(quant.value); state.minLen = readMinLen(); state.emotionStrength = parseFloat(winf.value); state.vibratoScale = parseFloat(vibscaleEl.value)
+  htChk.addEventListener('change', function () { state.headTail = htChk.checked })
+  vibChk.addEventListener('change', function () { state.vibrato = vibChk.checked })
+  vibscaleEl.addEventListener('input', function () { state.vibratoScale = parseFloat(vibscaleEl.value); vibscaleV.textContent = (+vibscaleEl.value).toFixed(2) })
+  winf.addEventListener('input', function () { state.emotionStrength = parseFloat(winf.value); winfV.textContent = (+winf.value).toFixed(2) })
+  btn.addEventListener('click', function () {
+    if (btn.disabled) return
+    btn.disabled = true
+    setStatus('计算中… f0-synth 渲染整组（约 20s）')
+    api.compute(state.cur, { quant: state.quant, minLen: state.minLen, emotionStrength: state.emotionStrength, headTail: state.headTail, vibrato: state.vibrato, split: state.split, vibratoScale: state.vibratoScale }).then(function (r) {
+      btn.disabled = false
+      if (!r || !r.ok) { setStatus('计算失败：' + ((r && r.error) || 'unknown')); return }
+      var s = r.samples || []
+      var on = 0, tl = 0, os = 0
+      s.forEach(function (x) { on += x.onset.meanAbsCents; tl += x.tail.meanAbsCents; os += x.oscRmsCents })
+      if (s.length) { on /= s.length; tl /= s.length; os /= s.length }
+      var ap = r.applied || {}
+      var info = ''
+      if (ap.pitchDelta && ap.pitchDelta.written != null) info += ' · pitchDelta ' + ap.pitchDelta.written + ' 点'
+      if (ap.vibratoEnv && ap.vibratoEnv.written != null) info += ' · vibratoEnv ' + ap.vibratoEnv.written + ' 点'
+      if (ap.scriptData && ap.scriptData.count != null) info += ' · scriptData ' + ap.scriptData.count + ' 音'
+      if (ap.scriptData && ap.scriptData.error) info += ' · scriptData 失败：' + ap.scriptData.error
+      if (ap.pitchDelta && ap.pitchDelta.error) info += ' · pitchDelta 失败：' + ap.pitchDelta.error
+      if (ap.pitchCurves && ap.pitchCurves.error) info += ' · 音高线失败：' + ap.pitchCurves.error
+      else if (ap.pitchCurves && ap.pitchCurves.count != null) info += ' · 音高线 ' + ap.pitchCurves.count + ' 音'
+      if (r.split && r.split.result && r.split.result.error) info += ' · 拆分失败：' + r.split.result.error
+      if (ap.error) info += ' · 写回失败：' + ap.error
+      setStatus('计算完成：' + r.targetCount + ' 个音符 · ' + (r.ms / 1000).toFixed(0) + 's · 音头 ' + on.toFixed(1) + '¢ · 音尾 ' + tl.toFixed(1) + '¢ · 颤音rms ' + os.toFixed(1) + '¢' + info)
+      window.__f0last = r
+      try { console.log('[f0 compute]', r) } catch (e) {}
+    }).catch(function (e) { btn.disabled = false; setStatus('计算失败：' + ((e && e.message) || e)) })
+  })
+  window.addEventListener('resize', fitCanvas)
+  var refreshBtn = document.getElementById('refresh')
+  if (refreshBtn) refreshBtn.addEventListener('click', function () { loadNotes(); setStatus('刷新音符…') })
+
+  function refreshBridge() {
+    if (!api || !api.bridgeState) return
+    api.bridgeState().then(function (b) {
+      var d = document.getElementById('bridge-dot'), tx = document.getElementById('bridge-text')
+      if (!d || !tx) return
+      if (b && b.fresh) { d.className = 'dot on'; tx.textContent = '桥 在线' + (b.hostName ? ' · ' + b.hostName : '') }
+      else { d.className = 'dot off'; tx.textContent = '桥 离线' + (b && b.ageSec != null ? '（心跳 ' + b.ageSec + 's 前）' : '') }
+    }).catch(function () {})
+  }
+  setInterval(refreshBridge, 2000)
+  refreshBridge()
+
+  if (!api) { setStatus('没拿到 window.f0style（preload 没加载？）'); return }
+  api.list().then(function (r) {
+    if (!r || !r.ok) { setStatus('读取失败'); return }
+    state.styles = r.styles || []
+    sel.innerHTML = ''
+    state.styles.forEach(function (s) { var o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o) })
+    if (state.styles.length) { sel.value = state.styles[0]; pick(state.styles[0]) }
+    fitCanvas(); loadNotes()
+  }).catch(function (e) { setStatus('读取失败：' + ((e && e.message) || e)) })
+
+  function pick(s) {
+    state.cur = s
+    api.get(s).then(function (r) { if (r && r.ok) { state.vector = r.vector || null } })
+  }
+  sel.addEventListener('change', function () { pick(sel.value); setStatus('风格：' + sel.value) })
+
+  /* 用户 2026-12-19：「只保留刷新」→ 去掉自动轮询 / focus 自动刷新；
+     音符只在窗口刚打开时 loadNotes() 和点「刷新音符」按钮时读桥。 */
+})()
+</script>
+</body>
+</html>

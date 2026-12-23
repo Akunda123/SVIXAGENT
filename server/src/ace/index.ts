@@ -50,7 +50,10 @@ export type AceRunner = (args: string[], timeoutMs?: number) => RunResult;
 function settingsAceCliPath(): string {
   const cands: string[] = [];
   const home = process.env.DSH_HOME || process.env.AKDAGENT_DSH_HOME_DIR;
-  if (home) cands.push(path.join(home, "settings.yaml"));
+  /* 🆕 2026-12-17（DSH 0.3.0）：客户端自己的设置文件改名 **akdagent.yaml**（`settings.yaml`
+   *    会被 0.3.0 的 legacy import 每次启动改名吃掉）⇒ 新名字优先，老名字只读回退。 */
+  if (home) { cands.push(path.join(home, "akdagent.yaml")); cands.push(path.join(home, "settings.yaml")); }
+  cands.push(path.join(os.homedir(), ".dsh-akdagent", "akdagent.yaml"));
   cands.push(path.join(os.homedir(), ".dsh-akdagent", "settings.yaml"));
   cands.push(path.join(os.homedir(), ".dsh", "settings.yaml"));
   for (const p of cands) {

@@ -299,6 +299,25 @@ const DEMO = { nav: [
 ] };
 /* DEMO-DATA:END */
 
+/* 🎉 彩蛋（2026-12-15）：左上角 brand 连点 5 下 → 「2026 年度总结」页（仅应用内帮助页生效）
+   （在 DEMO-DATA 块之外 ⇒ gen-demo-data.cjs 重生成数据不会动它；演示页那份必须同文，见 check-demo-page 守卫） */
+(function(){
+  const el = document.querySelector('.brand');
+  if (!el) return;
+  let n = 0, last = 0;
+  el.addEventListener('click', () => {
+    const now = Date.now();
+    if (now - last > 2500) n = 0;
+    last = now;
+    n += 1;
+    if (n >= 5) {
+      n = 0;
+      /* 演示页（docs/demo）没有年度总结页，只在应用内帮助页（electron/src/help）跳 */
+      if (/[\\/]help[\\/]index\.html$/i.test(location.pathname)) location.assign('../year-summary/index.html');
+    }
+  });
+})();
+
 /* ── 背景：bg.png（相对路径）；没有就用 SV 纯色底 ── */
 (function(){
   const im = document.getElementById('bgimg');

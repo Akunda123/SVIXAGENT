@@ -427,7 +427,7 @@ function sanitizePatchLayer(profileDir, dshRoot, log) {
 function normalizeCredentialFiles(home, log) {
   const say = typeof log === 'function' ? log : () => {}
   const fixed = []
-  for (const f of ['.credentials.yaml', 'settings.yaml']) {
+  for (const f of ['.credentials.yaml', 'settings.yaml', 'akdagent.yaml']) {
     const p = path.join(home, f)
     if (!fs.existsSync(p)) continue
     try {
@@ -579,7 +579,10 @@ function ensureHome(opts) {
   const synced = []
   for (const f of ['.credentials.yaml', 'settings.yaml']) {
     const s = path.join(sourceHome, f)
-    const d = path.join(home, f)
+    /* 🆕 2026-12-17（DSH 0.3.0）：我们自己的设置文件改名 **akdagent.yaml** ——
+     * `settings.yaml` 这个名字会被 0.3.0 的 legacy import 每次启动吃掉（改名 settings.yaml.imported）。
+     * 源还是用户自己的 `~/.dsh/settings.yaml`（只读），首次导入落到我们的新名字里。 */
+    const d = path.join(home, f === 'settings.yaml' ? 'akdagent.yaml' : f)
     if (!fs.existsSync(s)) continue
     try {
       const text = readTextFile(s)

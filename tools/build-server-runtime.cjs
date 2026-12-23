@@ -281,11 +281,16 @@ if (fs.existsSync(ortBin)) {
 console.log('  ✓ node_modules/    ' + sizeMB(dstNM).toFixed(1) + ' MB')
 
 // ④ 模型（可跳过）
+/* ⛔ 可选下载的模型**不进包**（2026-12-15 用户定：包只留 server/models/game-small/）：
+ *    GAME 的 medium / large 由客户端「可选下载」页按需下到 userData/optional-models/（见
+ *    electron/src/optional-models.js；server 端用 AKDAGENT_OPTIONAL_MODELS_DIR 找它们）。
+ *    这里按目录名整目录排除，别再随手加回来。 */
+const OPTIONAL_MODEL_DIRS = new Set(['game-medium', 'game-large', 'rmvpe', 'roformer', 'drums', 'crepe'])
 if (WITH_MODELS) {
   const mSrc = path.join(SERVER, 'models')
   if (fs.existsSync(mSrc)) {
-    copyDir(mSrc, path.join(OUT, 'models'))
-    console.log('  ✓ models/          ' + sizeMB(path.join(OUT, 'models')).toFixed(1) + ' MB')
+    copyDir(mSrc, path.join(OUT, 'models'), (s, e) => !(e.isDirectory() && OPTIONAL_MODEL_DIRS.has(e.name)) && !(e.isFile() && e.name === 'beat_this.onnx'))
+    console.log('  ✓ models/          ' + sizeMB(path.join(OUT, 'models')).toFixed(1) + ' MB（已排除可选下载：' + [...OPTIONAL_MODEL_DIRS].join(' / ') + ' + beat/beat_this.onnx）')
   } else {
     console.warn('  ! server/models 不存在，跳过')
   }

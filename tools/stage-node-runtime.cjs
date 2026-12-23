@@ -40,7 +40,8 @@ const MARKER = 'NODE-STAGING.json'
 /* 与当前随包分发的 node 对齐；**升级时要和 build-runtime.ps1 / 打包验证一起改**。
    win 版本 = 本机 node（v24.13.0）；darwin 用同一个版本，保证 NAPI/ABI 与 STT 预编译件一致。 */
 /* 🆕 2026-10-29：默认版本升到 v24.22.1 —— CVE-2026-111497（brotli OOB write）等 Oct-2026 Node 七连的修复版。 */
-const DEFAULT_VERSION = process.env.AKDAGENT_NODE_VERSION || 'v24.22.1'
+/* 🆕 2026-12-16：`@deepseek-ai/dsh 0.3.0-rc.2` 的 engines 要求 `^24.22.3 || >=26.13.1` ⇒ 升到 v24.24.0（当前 24.x 最新）。 */
+const DEFAULT_VERSION = process.env.AKDAGENT_NODE_VERSION || 'v24.24.0'
 
 const argv = process.argv.slice(2)
 const opt = (name, def) => {

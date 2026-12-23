@@ -1,0 +1,4097 @@
+[
+ {
+  "i": 1,
+  "lyric": "从",
+  "pitch": 61,
+  "kind": "back",
+  "ornMs": [
+   155,
+   195
+  ],
+  "durMs": 200,
+  "newPitch": 59,
+  "mean": -199,
+  "fromQ": 14.5,
+  "toQ": 15
+ },
+ {
+  "i": 2,
+  "lyric": "海",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   165,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 66,
+  "mean": 201,
+  "fromQ": 15,
+  "toQ": 15.5
+ },
+ {
+  "i": 3,
+  "lyric": "岸",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   25
+  ],
+  "durMs": 800,
+  "newPitch": 68,
+  "mean": -142,
+  "fromQ": 15.5,
+  "toQ": 17.5
+ },
+ {
+  "i": 5,
+  "lyric": "经",
+  "pitch": 68,
+  "kind": "back",
+  "ornMs": [
+   135,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 65,
+  "mean": -318,
+  "fromQ": 19,
+  "toQ": 19.5
+ },
+ {
+  "i": 6,
+  "lyric": "过",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   780,
+   800
+  ],
+  "durMs": 800,
+  "newPitch": 65,
+  "mean": 133,
+  "fromQ": 19.5,
+  "toQ": 21.5
+ },
+ {
+  "i": 8,
+  "lyric": "十",
+  "pitch": 61,
+  "kind": "back",
+  "ornMs": [
+   180,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 60,
+  "mean": -120,
+  "fromQ": 22.5,
+  "toQ": 23
+ },
+ {
+  "i": 9,
+  "lyric": "字",
+  "pitch": 66,
+  "kind": "front",
+  "ornMs": [
+   0,
+   80
+  ],
+  "durMs": 200,
+  "newPitch": 62,
+  "mean": -429,
+  "fromQ": 23,
+  "toQ": 23.5
+ },
+ {
+  "i": 14,
+  "lyric": "等",
+  "pitch": 59,
+  "kind": "front",
+  "ornMs": [
+   5,
+   25
+  ],
+  "durMs": 200,
+  "newPitch": 61,
+  "mean": 170,
+  "fromQ": 26.5,
+  "toQ": 27
+ },
+ {
+  "i": 15,
+  "lyric": "待",
+  "pitch": 61,
+  "kind": "back",
+  "ornMs": [
+   130,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 59,
+  "mean": -225,
+  "fromQ": 27,
+  "toQ": 27.5
+ },
+ {
+  "i": 17,
+  "lyric": "车",
+  "pitch": 57,
+  "kind": "back",
+  "ornMs": [
+   565,
+   600
+  ],
+  "durMs": 600,
+  "newPitch": 55,
+  "mean": -196,
+  "fromQ": 28.5,
+  "toQ": 30
+ },
+ {
+  "i": 19,
+  "lyric": "错",
+  "pitch": 52,
+  "kind": "back",
+  "ornMs": [
+   170,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 53,
+  "mean": 143,
+  "fromQ": 30.5,
+  "toQ": 31
+ },
+ {
+  "i": 23,
+  "lyric": "仍",
+  "pitch": 61,
+  "kind": "front",
+  "ornMs": [
+   0,
+   75
+  ],
+  "durMs": 200,
+  "newPitch": 58,
+  "mean": -253,
+  "fromQ": 35,
+  "toQ": 35.5
+ },
+ {
+  "i": 27,
+  "lyric": "握",
+  "pitch": 61,
+  "kind": "front",
+  "ornMs": [
+   0,
+   165
+  ],
+  "durMs": 600,
+  "newPitch": 59,
+  "mean": -200,
+  "fromQ": 39.5,
+  "toQ": 41
+ },
+ {
+  "i": 29,
+  "lyric": "任",
+  "pitch": 61,
+  "kind": "back",
+  "ornMs": [
+   170,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 62,
+  "mean": 132,
+  "fromQ": 46.5,
+  "toQ": 47
+ },
+ {
+  "i": 30,
+  "lyric": "时",
+  "pitch": 64,
+  "kind": "front",
+  "ornMs": [
+   0,
+   110
+  ],
+  "durMs": 200,
+  "newPitch": 62,
+  "mean": -242,
+  "fromQ": 47,
+  "toQ": 47.5
+ },
+ {
+  "i": 31,
+  "lyric": "光",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   225
+  ],
+  "durMs": 1000,
+  "newPitch": 67,
+  "mean": -243,
+  "fromQ": 47.5,
+  "toQ": 50
+ },
+ {
+  "i": 33,
+  "lyric": "闪",
+  "pitch": 68,
+  "kind": "back",
+  "ornMs": [
+   135,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 64,
+  "mean": -402,
+  "fromQ": 51,
+  "toQ": 51.5
+ },
+ {
+  "i": 36,
+  "lyric": "心",
+  "pitch": 61,
+  "kind": "front",
+  "ornMs": [
+   0,
+   40
+  ],
+  "durMs": 200,
+  "newPitch": 59,
+  "mean": -169,
+  "fromQ": 54.5,
+  "toQ": 55
+ },
+ {
+  "i": 37,
+  "lyric": "跳",
+  "pitch": 66,
+  "kind": "front",
+  "ornMs": [
+   0,
+   95
+  ],
+  "durMs": 200,
+  "newPitch": 63,
+  "mean": -343,
+  "fromQ": 55,
+  "toQ": 55.5
+ },
+ {
+  "i": 38,
+  "lyric": "却",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   360,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 61,
+  "mean": -270,
+  "fromQ": 55.5,
+  "toQ": 56.5
+ },
+ {
+  "i": 39,
+  "lyric": "没",
+  "pitch": 57,
+  "kind": "back",
+  "ornMs": [
+   380,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 56,
+  "mean": -116,
+  "fromQ": 56.5,
+  "toQ": 57.5
+ },
+ {
+  "i": 40,
+  "lyric": "有",
+  "pitch": 59,
+  "kind": "front",
+  "ornMs": [
+   0,
+   110
+  ],
+  "durMs": 400,
+  "newPitch": 57,
+  "mean": -249,
+  "fromQ": 57.5,
+  "toQ": 58.5
+ },
+ {
+  "i": 42,
+  "lyric": "-",
+  "pitch": 61,
+  "kind": "back",
+  "ornMs": [
+   245,
+   300
+  ],
+  "durMs": 300,
+  "newPitch": 59,
+  "mean": -226,
+  "fromQ": 58.75,
+  "toQ": 59.5
+ },
+ {
+  "i": 45,
+  "lyric": "你",
+  "pitch": 52,
+  "kind": "front",
+  "ornMs": [
+   0,
+   35
+  ],
+  "durMs": 200,
+  "newPitch": 51,
+  "mean": -138,
+  "fromQ": 62.5,
+  "toQ": 63
+ },
+ {
+  "i": 46,
+  "lyric": "的",
+  "pitch": 54,
+  "kind": "front",
+  "ornMs": [
+   0,
+   65
+  ],
+  "durMs": 200,
+  "newPitch": 53,
+  "mean": -145,
+  "fromQ": 63,
+  "toQ": 63.5
+ },
+ {
+  "i": 49,
+  "lyric": "温",
+  "pitch": 66,
+  "kind": "front",
+  "ornMs": [
+   0,
+   40
+  ],
+  "durMs": 200,
+  "newPitch": 65,
+  "mean": -133,
+  "fromQ": 67,
+  "toQ": 67.5
+ },
+ {
+  "i": 50,
+  "lyric": "柔",
+  "pitch": 64,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 800,
+  "newPitch": 65,
+  "mean": 120,
+  "fromQ": 67.5,
+  "toQ": 69.5
+ },
+ {
+  "i": 52,
+  "lyric": "一",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   55
+  ],
+  "durMs": 200,
+  "newPitch": 67,
+  "mean": -241,
+  "fromQ": 71,
+  "toQ": 71.5
+ },
+ {
+  "i": 53,
+  "lyric": "如",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   215,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 66,
+  "mean": -478,
+  "fromQ": 71.5,
+  "toQ": 72.5
+ },
+ {
+  "i": 54,
+  "lyric": "海",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   245,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 70,
+  "mean": -342,
+  "fromQ": 72.5,
+  "toQ": 73.5
+ },
+ {
+  "i": 56,
+  "lyric": "吹",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   295,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 67,
+  "mean": -202,
+  "fromQ": 74.5,
+  "toQ": 75.5
+ },
+ {
+  "i": 57,
+  "lyric": "过",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   190
+  ],
+  "durMs": 600,
+  "newPitch": 67,
+  "mean": -163,
+  "fromQ": 75.5,
+  "toQ": 77
+ },
+ {
+  "i": 61,
+  "lyric": "都",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   270
+  ],
+  "durMs": 800,
+  "newPitch": 66,
+  "mean": -281,
+  "fromQ": 111.5,
+  "toQ": 113.5
+ },
+ {
+  "i": 64,
+  "lyric": "-",
+  "pitch": 68,
+  "kind": "front",
+  "ornMs": [
+   0,
+   60
+  ],
+  "durMs": 150,
+  "newPitch": 66,
+  "mean": -151,
+  "fromQ": 115.125,
+  "toQ": 115.5
+ },
+ {
+  "i": 70,
+  "lyric": "-",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   105,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 59,
+  "mean": -495,
+  "fromQ": 120,
+  "toQ": 120.5
+ },
+ {
+  "i": 75,
+  "lyric": "撞",
+  "pitch": 61,
+  "kind": "back",
+  "ornMs": [
+   375,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 60,
+  "mean": -139,
+  "fromQ": 123.5,
+  "toQ": 124.5
+ },
+ {
+  "i": 79,
+  "lyric": "热",
+  "pitch": 52,
+  "kind": "back",
+  "ornMs": [
+   160,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 53,
+  "mean": 146,
+  "fromQ": 126.5,
+  "toQ": 127
+ },
+ {
+  "i": 84,
+  "lyric": "-",
+  "pitch": 61,
+  "kind": "front",
+  "ornMs": [
+   5,
+   25
+  ],
+  "durMs": 150,
+  "newPitch": 60,
+  "mean": -131,
+  "fromQ": 131.125,
+  "toQ": 131.5
+ },
+ {
+  "i": 87,
+  "lyric": "假",
+  "pitch": 57,
+  "kind": "front",
+  "ornMs": [
+   0,
+   45
+  ],
+  "durMs": 200,
+  "newPitch": 55,
+  "mean": -151,
+  "fromQ": 135,
+  "toQ": 135.5
+ },
+ {
+  "i": 88,
+  "lyric": "象",
+  "pitch": 64,
+  "kind": "front",
+  "ornMs": [
+   0,
+   145
+  ],
+  "durMs": 600,
+  "newPitch": 61,
+  "mean": -335,
+  "fromQ": 135.5,
+  "toQ": 137
+ },
+ {
+  "i": 91,
+  "lyric": "的",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   140,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 60,
+  "mean": -442,
+  "fromQ": 143,
+  "toQ": 143.5
+ },
+ {
+  "i": 94,
+  "lyric": "决",
+  "pitch": 68,
+  "kind": "back",
+  "ornMs": [
+   150,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 66,
+  "mean": -173,
+  "fromQ": 147,
+  "toQ": 147.5
+ },
+ {
+  "i": 99,
+  "lyric": "无",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   195
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": -168,
+  "fromQ": 151.5,
+  "toQ": 152.5
+ },
+ {
+  "i": 101,
+  "lyric": "-",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   240,
+   300
+  ],
+  "durMs": 300,
+  "newPitch": 71,
+  "mean": -212,
+  "fromQ": 152.75,
+  "toQ": 153.5
+ },
+ {
+  "i": 102,
+  "lyric": "挽",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   380,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 72,
+  "mean": 145,
+  "fromQ": 153.5,
+  "toQ": 154.5
+ },
+ {
+  "i": 104,
+  "lyric": "的",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   365,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 72,
+  "mean": -134,
+  "fromQ": 155.5,
+  "toQ": 156.5
+ },
+ {
+  "i": 114,
+  "lyric": "思",
+  "pitch": 66,
+  "kind": "front",
+  "ornMs": [
+   0,
+   125
+  ],
+  "durMs": 200,
+  "newPitch": 65,
+  "mean": -141,
+  "fromQ": 162.5,
+  "toQ": 163
+ },
+ {
+  "i": 115,
+  "lyric": "绪",
+  "pitch": 68,
+  "kind": "front",
+  "ornMs": [
+   0,
+   85
+  ],
+  "durMs": 200,
+  "newPitch": 66,
+  "mean": -224,
+  "fromQ": 163,
+  "toQ": 163.5
+ },
+ {
+  "i": 118,
+  "lyric": "-",
+  "pitch": 66,
+  "kind": "back",
+  "ornMs": [
+   80,
+   150
+  ],
+  "durMs": 150,
+  "newPitch": 63,
+  "mean": -251,
+  "fromQ": 164.125,
+  "toQ": 164.5
+ },
+ {
+  "i": 122,
+  "lyric": "个",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   150,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 64,
+  "mean": -461,
+  "fromQ": 167.5,
+  "toQ": 168
+ },
+ {
+  "i": 123,
+  "lyric": "夜",
+  "pitch": 66,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 400,
+  "newPitch": 64,
+  "mean": -167,
+  "fromQ": 168,
+  "toQ": 169
+ },
+ {
+  "i": 124,
+  "lyric": "都",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   110
+  ],
+  "durMs": 200,
+  "newPitch": 68,
+  "mean": -518,
+  "fromQ": 169,
+  "toQ": 169.5
+ },
+ {
+  "i": 126,
+  "lyric": "痛",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   320,
+   395
+  ],
+  "durMs": 400,
+  "newPitch": 66,
+  "mean": -347,
+  "fromQ": 170.5,
+  "toQ": 171.5
+ },
+ {
+  "i": 134,
+  "lyric": "-",
+  "pitch": 78,
+  "kind": "front",
+  "ornMs": [
+   0,
+   75
+  ],
+  "durMs": 300,
+  "newPitch": 77,
+  "mean": -136,
+  "fromQ": 177.25,
+  "toQ": 178
+ },
+ {
+  "i": 135,
+  "lyric": "像",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 400,
+  "newPitch": 77,
+  "mean": 144,
+  "fromQ": 178,
+  "toQ": 179
+ },
+ {
+  "i": 136,
+  "lyric": "少",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 200,
+  "newPitch": 75,
+  "mean": 176,
+  "fromQ": 179,
+  "toQ": 179.5
+ },
+ {
+  "i": 138,
+  "lyric": "那",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   310,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": -170,
+  "fromQ": 180.5,
+  "toQ": 181.5
+ },
+ {
+  "i": 139,
+  "lyric": "般",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   180,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": 197,
+  "fromQ": 181.5,
+  "toQ": 182
+ },
+ {
+  "i": 141,
+  "lyric": "狂",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   375,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": -226,
+  "fromQ": 182.5,
+  "toQ": 183.5
+ },
+ {
+  "i": 144,
+  "lyric": "的",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   105
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": -255,
+  "fromQ": 184.5,
+  "toQ": 185
+ },
+ {
+  "i": 145,
+  "lyric": "温",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   85
+  ],
+  "durMs": 100,
+  "newPitch": 75,
+  "mean": -148,
+  "fromQ": 185,
+  "toQ": 185.25
+ },
+ {
+  "i": 146,
+  "lyric": "-",
+  "pitch": 78,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 300,
+  "newPitch": 77,
+  "mean": -141,
+  "fromQ": 185.25,
+  "toQ": 186
+ },
+ {
+  "i": 147,
+  "lyric": "柔",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   270,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": -535,
+  "fromQ": 186,
+  "toQ": 187
+ },
+ {
+  "i": 148,
+  "lyric": "不",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   115,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 68,
+  "mean": -322,
+  "fromQ": 187,
+  "toQ": 187.5
+ },
+ {
+  "i": 152,
+  "lyric": "流",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   55
+  ],
+  "durMs": 150,
+  "newPitch": 69,
+  "mean": -188,
+  "fromQ": 190,
+  "toQ": 190.375
+ },
+ {
+  "i": 153,
+  "lyric": "-",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   25
+  ],
+  "durMs": 50,
+  "newPitch": 70,
+  "mean": 147,
+  "fromQ": 190.375,
+  "toQ": 190.5
+ },
+ {
+  "i": 154,
+  "lyric": "淌",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   140
+  ],
+  "durMs": 400,
+  "newPitch": 66,
+  "mean": -304,
+  "fromQ": 190.5,
+  "toQ": 191.5
+ },
+ {
+  "i": 157,
+  "lyric": "依",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   35
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -181,
+  "fromQ": 192.5,
+  "toQ": 193
+ },
+ {
+  "i": 158,
+  "lyric": "旧",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   55
+  ],
+  "durMs": 100,
+  "newPitch": 74,
+  "mean": -220,
+  "fromQ": 193,
+  "toQ": 193.25
+ },
+ {
+  "i": 159,
+  "lyric": "-",
+  "pitch": 78,
+  "kind": "back",
+  "ornMs": [
+   220,
+   300
+  ],
+  "durMs": 300,
+  "newPitch": 76,
+  "mean": -166,
+  "fromQ": 193.25,
+  "toQ": 194
+ },
+ {
+  "i": 160,
+  "lyric": "会",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   305,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 74,
+  "mean": -152,
+  "fromQ": 194,
+  "toQ": 195
+ },
+ {
+  "i": 161,
+  "lyric": "为",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   95,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": -348,
+  "fromQ": 195,
+  "toQ": 195.5
+ },
+ {
+  "i": 162,
+  "lyric": "你",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   160
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": -152,
+  "fromQ": 195.5,
+  "toQ": 196.5
+ },
+ {
+  "i": 164,
+  "lyric": "笑",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   180,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": 115,
+  "fromQ": 197.5,
+  "toQ": 198
+ },
+ {
+  "i": 165,
+  "lyric": "融",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   135,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 69,
+  "mean": -248,
+  "fromQ": 198,
+  "toQ": 198.5
+ },
+ {
+  "i": 166,
+  "lyric": "化",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   125,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 60,
+  "mean": -443,
+  "fromQ": 198.5,
+  "toQ": 199
+ },
+ {
+  "i": 168,
+  "lyric": "-",
+  "pitch": 76,
+  "kind": "both",
+  "ornMs": [
+   5,
+   100
+  ],
+  "durMs": 100,
+  "newPitch": 67,
+  "mean": -907,
+  "fromQ": 199.25,
+  "toQ": 199.5
+ },
+ {
+  "i": 169,
+  "lyric": "只",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   140,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": -642,
+  "fromQ": 199.5,
+  "toQ": 200
+ },
+ {
+  "i": 174,
+  "lyric": "境",
+  "pitch": 78,
+  "kind": "back",
+  "ornMs": [
+   135,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 73,
+  "mean": -484,
+  "fromQ": 203.5,
+  "toQ": 204
+ },
+ {
+  "i": 175,
+  "lyric": "才",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   310,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 70,
+  "mean": -140,
+  "fromQ": 204,
+  "toQ": 205
+ },
+ {
+  "i": 176,
+  "lyric": "会",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   135,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 67,
+  "mean": -197,
+  "fromQ": 205,
+  "toQ": 205.5
+ },
+ {
+  "i": 177,
+  "lyric": "被",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   50
+  ],
+  "durMs": 400,
+  "newPitch": 67,
+  "mean": -247,
+  "fromQ": 205.5,
+  "toQ": 206.5
+ },
+ {
+  "i": 178,
+  "lyric": "具",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   35
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": -128,
+  "fromQ": 206.5,
+  "toQ": 207
+ },
+ {
+  "i": 179,
+  "lyric": "象",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   75
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": -260,
+  "fromQ": 207,
+  "toQ": 207.5
+ },
+ {
+  "i": 182,
+  "lyric": "使",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   110
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": -295,
+  "fromQ": 208.5,
+  "toQ": 209
+ },
+ {
+  "i": 183,
+  "lyric": "重",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   55
+  ],
+  "durMs": 100,
+  "newPitch": 73,
+  "mean": -262,
+  "fromQ": 209,
+  "toQ": 209.25
+ },
+ {
+  "i": 186,
+  "lyric": "浪",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   140,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -183,
+  "fromQ": 211,
+  "toQ": 211.5
+ },
+ {
+  "i": 188,
+  "lyric": "不",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   220,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 68,
+  "mean": -328,
+  "fromQ": 212.5,
+  "toQ": 213.5
+ },
+ {
+  "i": 189,
+  "lyric": "会",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 200,
+  "newPitch": 68,
+  "mean": -112,
+  "fromQ": 213.5,
+  "toQ": 214
+ },
+ {
+  "i": 190,
+  "lyric": "消",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   140
+  ],
+  "durMs": 200,
+  "newPitch": 72,
+  "mean": -387,
+  "fromQ": 214,
+  "toQ": 214.5
+ },
+ {
+  "i": 191,
+  "lyric": "亡",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   45
+  ],
+  "durMs": 400,
+  "newPitch": 75,
+  "mean": 196,
+  "fromQ": 214.5,
+  "toQ": 215.5
+ },
+ {
+  "i": 194,
+  "lyric": "的",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   95
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -190,
+  "fromQ": 216.5,
+  "toQ": 217
+ },
+ {
+  "i": 195,
+  "lyric": "爱",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   40
+  ],
+  "durMs": 100,
+  "newPitch": 75,
+  "mean": -148,
+  "fromQ": 217,
+  "toQ": 217.25
+ },
+ {
+  "i": 196,
+  "lyric": "-",
+  "pitch": 78,
+  "kind": "back",
+  "ornMs": [
+   255,
+   300
+  ],
+  "durMs": 300,
+  "newPitch": 77,
+  "mean": -133,
+  "fromQ": 217.25,
+  "toQ": 218
+ },
+ {
+  "i": 197,
+  "lyric": "意",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   350,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 75,
+  "mean": -146,
+  "fromQ": 218,
+  "toQ": 219
+ },
+ {
+  "i": 198,
+  "lyric": "横",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   150,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 69,
+  "mean": -199,
+  "fromQ": 219,
+  "toQ": 219.5
+ },
+ {
+  "i": 200,
+  "lyric": "海",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   260,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 67,
+  "mean": -194,
+  "fromQ": 220.5,
+  "toQ": 221.5
+ },
+ {
+  "i": 201,
+  "lyric": "角",
+  "pitch": 68,
+  "kind": "back",
+  "ornMs": [
+   175,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 69,
+  "mean": 107,
+  "fromQ": 221.5,
+  "toQ": 222
+ },
+ {
+  "i": 202,
+  "lyric": "天",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   140,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 67,
+  "mean": -374,
+  "fromQ": 222,
+  "toQ": 222.5
+ },
+ {
+  "i": 206,
+  "lyric": "辰",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   85
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -199,
+  "fromQ": 224.5,
+  "toQ": 225
+ },
+ {
+  "i": 208,
+  "lyric": "月",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   280,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 72,
+  "mean": -388,
+  "fromQ": 226,
+  "toQ": 227
+ },
+ {
+  "i": 209,
+  "lyric": "在",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   175,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 72,
+  "mean": -144,
+  "fromQ": 227,
+  "toQ": 227.5
+ },
+ {
+  "i": 210,
+  "lyric": "梦",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   300,
+   395
+  ],
+  "durMs": 400,
+  "newPitch": 68,
+  "mean": -294,
+  "fromQ": 227.5,
+  "toQ": 228.5
+ },
+ {
+  "i": 211,
+  "lyric": "境",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   195,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": -178,
+  "fromQ": 228.5,
+  "toQ": 229.5
+ },
+ {
+  "i": 213,
+  "lyric": "震",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   90
+  ],
+  "durMs": 200,
+  "newPitch": 68,
+  "mean": -285,
+  "fromQ": 230,
+  "toQ": 230.5
+ },
+ {
+  "i": 216,
+  "lyric": "被",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   150,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 73,
+  "mean": -287,
+  "fromQ": 231.5,
+  "toQ": 232
+ },
+ {
+  "i": 217,
+  "lyric": "你",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   215,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 68,
+  "mean": -343,
+  "fromQ": 232,
+  "toQ": 233
+ },
+ {
+  "i": 223,
+  "lyric": "-",
+  "pitch": 74,
+  "kind": "back",
+  "ornMs": [
+   175,
+   300
+  ],
+  "durMs": 300,
+  "newPitch": 72,
+  "mean": -221,
+  "fromQ": 236.75,
+  "toQ": 237.5
+ },
+ {
+  "i": 224,
+  "lyric": "达",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   165
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": -164,
+  "fromQ": 237.5,
+  "toQ": 238.5
+ },
+ {
+  "i": 225,
+  "lyric": "身",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   40
+  ],
+  "durMs": 100,
+  "newPitch": 71,
+  "mean": 237,
+  "fromQ": 238.5,
+  "toQ": 238.75
+ },
+ {
+  "i": 229,
+  "lyric": "一",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   60
+  ],
+  "durMs": 200,
+  "newPitch": 67,
+  "mean": -249,
+  "fromQ": 242.5,
+  "toQ": 243
+ },
+ {
+  "i": 231,
+  "lyric": "最",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   280,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": -168,
+  "fromQ": 243.5,
+  "toQ": 244.5
+ },
+ {
+  "i": 233,
+  "lyric": "的",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": 179,
+  "fromQ": 245.5,
+  "toQ": 246.5
+ },
+ {
+  "i": 235,
+  "lyric": "样",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   330
+  ],
+  "durMs": 1800,
+  "newPitch": 68,
+  "mean": -140,
+  "fromQ": 247.5,
+  "toQ": 252
+ },
+ {
+  "i": 238,
+  "lyric": "试",
+  "pitch": 64,
+  "kind": "front",
+  "ornMs": [
+   0,
+   75
+  ],
+  "durMs": 200,
+  "newPitch": 61,
+  "mean": -266,
+  "fromQ": 287,
+  "toQ": 287.5
+ },
+ {
+  "i": 239,
+  "lyric": "图",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   255
+  ],
+  "durMs": 800,
+  "newPitch": 67,
+  "mean": -161,
+  "fromQ": 287.5,
+  "toQ": 289.5
+ },
+ {
+  "i": 241,
+  "lyric": "遗",
+  "pitch": 68,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 200,
+  "newPitch": 66,
+  "mean": -172,
+  "fromQ": 291,
+  "toQ": 291.5
+ },
+ {
+  "i": 244,
+  "lyric": "无",
+  "pitch": 61,
+  "kind": "back",
+  "ornMs": [
+   175,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 62,
+  "mean": 141,
+  "fromQ": 294.5,
+  "toQ": 295
+ },
+ {
+  "i": 245,
+  "lyric": "处",
+  "pitch": 66,
+  "kind": "back",
+  "ornMs": [
+   120,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 62,
+  "mean": -351,
+  "fromQ": 295,
+  "toQ": 295.5
+ },
+ {
+  "i": 247,
+  "lyric": "-",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   110,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 59,
+  "mean": -471,
+  "fromQ": 296,
+  "toQ": 296.5
+ },
+ {
+  "i": 250,
+  "lyric": "便",
+  "pitch": 59,
+  "kind": "front",
+  "ornMs": [
+   5,
+   65
+  ],
+  "durMs": 200,
+  "newPitch": 62,
+  "mean": 274,
+  "fromQ": 298.5,
+  "toQ": 299
+ },
+ {
+  "i": 252,
+  "lyric": "法",
+  "pitch": 61,
+  "kind": "back",
+  "ornMs": [
+   215,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 59,
+  "mean": -223,
+  "fromQ": 299.5,
+  "toQ": 300.5
+ },
+ {
+  "i": 253,
+  "lyric": "埋",
+  "pitch": 59,
+  "kind": "back",
+  "ornMs": [
+   125,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 57,
+  "mean": -213,
+  "fromQ": 300.5,
+  "toQ": 301
+ },
+ {
+  "i": 257,
+  "lyric": "凑",
+  "pitch": 54,
+  "kind": "back",
+  "ornMs": [
+   165,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 56,
+  "mean": 161,
+  "fromQ": 303,
+  "toQ": 303.5
+ },
+ {
+  "i": 261,
+  "lyric": "逢",
+  "pitch": 59,
+  "kind": "front",
+  "ornMs": [
+   0,
+   155
+  ],
+  "durMs": 800,
+  "newPitch": 60,
+  "mean": 143,
+  "fromQ": 307.5,
+  "toQ": 309.5
+ },
+ {
+  "i": 267,
+  "lyric": "放",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   160,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 62,
+  "mean": -202,
+  "fromQ": 319,
+  "toQ": 319.5
+ },
+ {
+  "i": 273,
+  "lyric": "想",
+  "pitch": 68,
+  "kind": "front",
+  "ornMs": [
+   5,
+   75
+  ],
+  "durMs": 200,
+  "newPitch": 65,
+  "mean": -263,
+  "fromQ": 326.5,
+  "toQ": 327
+ },
+ {
+  "i": 274,
+  "lyric": "要",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   150,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 68,
+  "mean": -149,
+  "fromQ": 327,
+  "toQ": 327.5
+ },
+ {
+  "i": 275,
+  "lyric": "对",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   380,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 72,
+  "mean": 106,
+  "fromQ": 327.5,
+  "toQ": 328.5
+ },
+ {
+  "i": 276,
+  "lyric": "你",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   220,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 70,
+  "mean": -337,
+  "fromQ": 328.5,
+  "toQ": 329.5
+ },
+ {
+  "i": 278,
+  "lyric": "好",
+  "pitch": 74,
+  "kind": "front",
+  "ornMs": [
+   0,
+   175
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": -301,
+  "fromQ": 330.5,
+  "toQ": 331.5
+ },
+ {
+  "i": 279,
+  "lyric": "久",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   280,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": -152,
+  "fromQ": 331.5,
+  "toQ": 332.5
+ },
+ {
+  "i": 284,
+  "lyric": "流",
+  "pitch": 68,
+  "kind": "back",
+  "ornMs": [
+   115,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 66,
+  "mean": -184,
+  "fromQ": 335,
+  "toQ": 335.5
+ },
+ {
+  "i": 287,
+  "lyric": "-",
+  "pitch": 66,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 300,
+  "newPitch": 65,
+  "mean": -148,
+  "fromQ": 336.75,
+  "toQ": 337.5
+ },
+ {
+  "i": 293,
+  "lyric": "忆",
+  "pitch": 66,
+  "kind": "back",
+  "ornMs": [
+   360,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 64,
+  "mean": -245,
+  "fromQ": 340.5,
+  "toQ": 341.5
+ },
+ {
+  "i": 295,
+  "lyric": "镌",
+  "pitch": 68,
+  "kind": "front",
+  "ornMs": [
+   0,
+   70
+  ],
+  "durMs": 200,
+  "newPitch": 66,
+  "mean": -220,
+  "fromQ": 343,
+  "toQ": 343.5
+ },
+ {
+  "i": 297,
+  "lyric": "着",
+  "pitch": 66,
+  "kind": "back",
+  "ornMs": [
+   320,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": 301,
+  "fromQ": 344,
+  "toQ": 345
+ },
+ {
+  "i": 298,
+  "lyric": "你",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   25
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -199,
+  "fromQ": 345,
+  "toQ": 345.5
+ },
+ {
+  "i": 299,
+  "lyric": "名",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   265,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 67,
+  "mean": -443,
+  "fromQ": 345.5,
+  "toQ": 346.5
+ },
+ {
+  "i": 300,
+  "lyric": "姓",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   250,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 63,
+  "mean": -553,
+  "fromQ": 346.5,
+  "toQ": 347.5
+ },
+ {
+  "i": 301,
+  "lyric": "无",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   375,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 65,
+  "mean": 134,
+  "fromQ": 347.5,
+  "toQ": 348.5
+ },
+ {
+  "i": 305,
+  "lyric": "却",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   150
+  ],
+  "durMs": 400,
+  "newPitch": 67,
+  "mean": -243,
+  "fromQ": 350.5,
+  "toQ": 351.5
+ },
+ {
+  "i": 308,
+  "lyric": "个",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   145,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -235,
+  "fromQ": 352.5,
+  "toQ": 353
+ },
+ {
+  "i": 310,
+  "lyric": "-",
+  "pitch": 78,
+  "kind": "front",
+  "ornMs": [
+   0,
+   110
+  ],
+  "durMs": 300,
+  "newPitch": 76,
+  "mean": -155,
+  "fromQ": 353.25,
+  "toQ": 354
+ },
+ {
+  "i": 311,
+  "lyric": "天",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   315,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 74,
+  "mean": -216,
+  "fromQ": 354,
+  "toQ": 355
+ },
+ {
+  "i": 312,
+  "lyric": "你",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   150,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -167,
+  "fromQ": 355,
+  "toQ": 355.5
+ },
+ {
+  "i": 320,
+  "lyric": "上",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   50
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -166,
+  "fromQ": 360.5,
+  "toQ": 361
+ },
+ {
+  "i": 322,
+  "lyric": "-",
+  "pitch": 78,
+  "kind": "back",
+  "ornMs": [
+   220,
+   300
+  ],
+  "durMs": 300,
+  "newPitch": 76,
+  "mean": -166,
+  "fromQ": 361.25,
+  "toQ": 362
+ },
+ {
+  "i": 324,
+  "lyric": "放",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   140,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 67,
+  "mean": -352,
+  "fromQ": 363,
+  "toQ": 363.5
+ },
+ {
+  "i": 325,
+  "lyric": "听",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   270,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 66,
+  "mean": -282,
+  "fromQ": 363.5,
+  "toQ": 364.5
+ },
+ {
+  "i": 331,
+  "lyric": "我",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   120,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 69,
+  "mean": -237,
+  "fromQ": 368,
+  "toQ": 368.5
+ },
+ {
+  "i": 332,
+  "lyric": "带",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   45
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -213,
+  "fromQ": 368.5,
+  "toQ": 369
+ },
+ {
+  "i": 333,
+  "lyric": "着",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   55
+  ],
+  "durMs": 100,
+  "newPitch": 74,
+  "mean": -227,
+  "fromQ": 369,
+  "toQ": 369.25
+ },
+ {
+  "i": 334,
+  "lyric": "-",
+  "pitch": 78,
+  "kind": "back",
+  "ornMs": [
+   170,
+   300
+  ],
+  "durMs": 300,
+  "newPitch": 76,
+  "mean": -225,
+  "fromQ": 369.25,
+  "toQ": 370
+ },
+ {
+  "i": 335,
+  "lyric": "信",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   275,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 74,
+  "mean": -226,
+  "fromQ": 370,
+  "toQ": 371
+ },
+ {
+  "i": 336,
+  "lyric": "写",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   140,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -185,
+  "fromQ": 371,
+  "toQ": 371.5
+ },
+ {
+  "i": 339,
+  "lyric": "的",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   35
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": 177,
+  "fromQ": 373.5,
+  "toQ": 374
+ },
+ {
+  "i": 340,
+  "lyric": "思",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   145,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 67,
+  "mean": -362,
+  "fromQ": 374,
+  "toQ": 374.5
+ },
+ {
+  "i": 346,
+  "lyric": "爱",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   345,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 72,
+  "mean": 251,
+  "fromQ": 377.5,
+  "toQ": 378.5
+ },
+ {
+  "i": 347,
+  "lyric": "在",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   355,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 77,
+  "mean": 124,
+  "fromQ": 378.5,
+  "toQ": 379.5
+ },
+ {
+  "i": 352,
+  "lyric": "时",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   65
+  ],
+  "durMs": 200,
+  "newPitch": 69,
+  "mean": -186,
+  "fromQ": 382.5,
+  "toQ": 383
+ },
+ {
+  "i": 353,
+  "lyric": "间",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   70
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -235,
+  "fromQ": 383,
+  "toQ": 383.5
+ },
+ {
+  "i": 357,
+  "lyric": "再",
+  "pitch": 78,
+  "kind": "back",
+  "ornMs": [
+   260,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 76,
+  "mean": -151,
+  "fromQ": 385,
+  "toQ": 386
+ },
+ {
+  "i": 361,
+  "lyric": "那",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   305,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": -171,
+  "fromQ": 388.5,
+  "toQ": 389.5
+ },
+ {
+  "i": 362,
+  "lyric": "般",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   180,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": 198,
+  "fromQ": 389.5,
+  "toQ": 390
+ },
+ {
+  "i": 364,
+  "lyric": "狂",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   375,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": -216,
+  "fromQ": 390.5,
+  "toQ": 391.5
+ },
+ {
+  "i": 367,
+  "lyric": "的",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   100
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": -266,
+  "fromQ": 392.5,
+  "toQ": 393
+ },
+ {
+  "i": 368,
+  "lyric": "温",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   85
+  ],
+  "durMs": 100,
+  "newPitch": 75,
+  "mean": -149,
+  "fromQ": 393,
+  "toQ": 393.25
+ },
+ {
+  "i": 369,
+  "lyric": "-",
+  "pitch": 78,
+  "kind": "front",
+  "ornMs": [
+   0,
+   25
+  ],
+  "durMs": 300,
+  "newPitch": 77,
+  "mean": -135,
+  "fromQ": 393.25,
+  "toQ": 394
+ },
+ {
+  "i": 370,
+  "lyric": "柔",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   270,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": -536,
+  "fromQ": 394,
+  "toQ": 395
+ },
+ {
+  "i": 371,
+  "lyric": "不",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   115,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 68,
+  "mean": -311,
+  "fromQ": 395,
+  "toQ": 395.5
+ },
+ {
+  "i": 375,
+  "lyric": "流",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   85
+  ],
+  "durMs": 200,
+  "newPitch": 69,
+  "mean": -227,
+  "fromQ": 398,
+  "toQ": 398.5
+ },
+ {
+  "i": 379,
+  "lyric": "依",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   35
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -187,
+  "fromQ": 400.5,
+  "toQ": 401
+ },
+ {
+  "i": 380,
+  "lyric": "旧",
+  "pitch": 78,
+  "kind": "back",
+  "ornMs": [
+   285,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 76,
+  "mean": -177,
+  "fromQ": 401,
+  "toQ": 402
+ },
+ {
+  "i": 381,
+  "lyric": "会",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   260,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 74,
+  "mean": -156,
+  "fromQ": 402,
+  "toQ": 403
+ },
+ {
+  "i": 382,
+  "lyric": "为",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   90,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": -344,
+  "fromQ": 403,
+  "toQ": 403.5
+ },
+ {
+  "i": 383,
+  "lyric": "你",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   160
+  ],
+  "durMs": 400,
+  "newPitch": 70,
+  "mean": -148,
+  "fromQ": 403.5,
+  "toQ": 404.5
+ },
+ {
+  "i": 385,
+  "lyric": "笑",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   180,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": 115,
+  "fromQ": 405.5,
+  "toQ": 406
+ },
+ {
+  "i": 386,
+  "lyric": "融",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   140,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 69,
+  "mean": -234,
+  "fromQ": 406,
+  "toQ": 406.5
+ },
+ {
+  "i": 387,
+  "lyric": "化",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   125,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 59,
+  "mean": -512,
+  "fromQ": 406.5,
+  "toQ": 407
+ },
+ {
+  "i": 389,
+  "lyric": "-",
+  "pitch": 76,
+  "kind": "both",
+  "ornMs": [
+   5,
+   100
+  ],
+  "durMs": 100,
+  "newPitch": 69,
+  "mean": -693,
+  "fromQ": 407.25,
+  "toQ": 407.5
+ },
+ {
+  "i": 390,
+  "lyric": "烟",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   155,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 72,
+  "mean": -358,
+  "fromQ": 407.5,
+  "toQ": 408
+ },
+ {
+  "i": 391,
+  "lyric": "花",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   330,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": -151,
+  "fromQ": 408,
+  "toQ": 409
+ },
+ {
+  "i": 392,
+  "lyric": "都",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   115,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 66,
+  "mean": -256,
+  "fromQ": 409,
+  "toQ": 409.5
+ },
+ {
+  "i": 393,
+  "lyric": "会",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   340,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": 237,
+  "fromQ": 409.5,
+  "toQ": 410.5
+ },
+ {
+  "i": 395,
+  "lyric": "-",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   35
+  ],
+  "durMs": 300,
+  "newPitch": 75,
+  "mean": -141,
+  "fromQ": 410.75,
+  "toQ": 411.5
+ },
+ {
+  "i": 396,
+  "lyric": "放",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   75
+  ],
+  "durMs": 600,
+  "newPitch": 75,
+  "mean": 159,
+  "fromQ": 411.5,
+  "toQ": 413
+ },
+ {
+  "i": 398,
+  "lyric": "-",
+  "pitch": 66,
+  "kind": "front",
+  "ornMs": [
+   0,
+   35
+  ],
+  "durMs": 200,
+  "newPitch": 67,
+  "mean": 132,
+  "fromQ": 413.5,
+  "toQ": 414
+ },
+ {
+  "i": 406,
+  "lyric": "再",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   370,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 72,
+  "mean": 119,
+  "fromQ": 420,
+  "toQ": 421
+ },
+ {
+  "i": 407,
+  "lyric": "与",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   170,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 72,
+  "mean": -122,
+  "fromQ": 421,
+  "toQ": 421.5
+ },
+ {
+  "i": 412,
+  "lyric": "握",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   280,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": 485,
+  "fromQ": 426,
+  "toQ": 427
+ },
+ {
+  "i": 414,
+  "lyric": "的",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   380,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 72,
+  "mean": 145,
+  "fromQ": 428,
+  "toQ": 429
+ },
+ {
+  "i": 416,
+  "lyric": "是",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   275,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": -217,
+  "fromQ": 429.5,
+  "toQ": 430.5
+ },
+ {
+  "i": 422,
+  "lyric": "的",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   150
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": -157,
+  "fromQ": 436,
+  "toQ": 437
+ },
+ {
+  "i": 423,
+  "lyric": "梦",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   55
+  ],
+  "durMs": 200,
+  "newPitch": 72,
+  "mean": -133,
+  "fromQ": 437,
+  "toQ": 437.5
+ },
+ {
+  "i": 425,
+  "lyric": "实",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   185
+  ],
+  "durMs": 400,
+  "newPitch": 73,
+  "mean": -289,
+  "fromQ": 438.5,
+  "toQ": 439.5
+ },
+ {
+  "i": 428,
+  "lyric": "此",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   380,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 66,
+  "mean": 167,
+  "fromQ": 442,
+  "toQ": 443
+ },
+ {
+  "i": 429,
+  "lyric": "刻",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   375,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 74,
+  "mean": -165,
+  "fromQ": 443,
+  "toQ": 444
+ },
+ {
+  "i": 430,
+  "lyric": "你",
+  "pitch": 74,
+  "kind": "front",
+  "ornMs": [
+   5,
+   30
+  ],
+  "durMs": 400,
+  "newPitch": 73,
+  "mean": -123,
+  "fromQ": 444,
+  "toQ": 445
+ },
+ {
+  "i": 431,
+  "lyric": "就",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   130,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -171,
+  "fromQ": 445,
+  "toQ": 445.5
+ },
+ {
+  "i": 432,
+  "lyric": "在",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   230,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 68,
+  "mean": -267,
+  "fromQ": 445.5,
+  "toQ": 446.5
+ },
+ {
+  "i": 433,
+  "lyric": "身",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   120
+  ],
+  "durMs": 400,
+  "newPitch": 66,
+  "mean": -314,
+  "fromQ": 446.5,
+  "toQ": 447.5
+ },
+ {
+  "i": 434,
+  "lyric": "边",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   135
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": -388,
+  "fromQ": 447.5,
+  "toQ": 448.5
+ },
+ {
+  "i": 436,
+  "lyric": "想",
+  "pitch": 64,
+  "kind": "front",
+  "ornMs": [
+   0,
+   170
+  ],
+  "durMs": 400,
+  "newPitch": 62,
+  "mean": -188,
+  "fromQ": 450,
+  "toQ": 451
+ },
+ {
+  "i": 437,
+  "lyric": "要",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   325,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 74,
+  "mean": -175,
+  "fromQ": 451,
+  "toQ": 452
+ },
+ {
+  "i": 439,
+  "lyric": "吻",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   180,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 72,
+  "mean": -132,
+  "fromQ": 453,
+  "toQ": 453.5
+ },
+ {
+  "i": 442,
+  "lyric": "脸",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   65
+  ],
+  "durMs": 400,
+  "newPitch": 70,
+  "mean": -124,
+  "fromQ": 455.5,
+  "toQ": 456.5
+ },
+ {
+  "i": 444,
+  "lyric": "紧",
+  "pitch": 74,
+  "kind": "front",
+  "ornMs": [
+   0,
+   25
+  ],
+  "durMs": 400,
+  "newPitch": 72,
+  "mean": -164,
+  "fromQ": 458,
+  "toQ": 459
+ },
+ {
+  "i": 447,
+  "lyric": "闭",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   25
+  ],
+  "durMs": 200,
+  "newPitch": 72,
+  "mean": -122,
+  "fromQ": 461,
+  "toQ": 461.5
+ },
+ {
+  "i": 452,
+  "lyric": "当",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   85
+  ],
+  "durMs": 200,
+  "newPitch": 68,
+  "mean": -331,
+  "fromQ": 467.5,
+  "toQ": 468
+ },
+ {
+  "i": 453,
+  "lyric": "年",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   550,
+   600
+  ],
+  "durMs": 600,
+  "newPitch": 67,
+  "mean": -365,
+  "fromQ": 468,
+  "toQ": 469.5
+ },
+ {
+  "i": 456,
+  "lyric": "个",
+  "pitch": 66,
+  "kind": "back",
+  "ornMs": [
+   145,
+   195
+  ],
+  "durMs": 200,
+  "newPitch": 63,
+  "mean": -250,
+  "fromQ": 471,
+  "toQ": 471.5
+ },
+ {
+  "i": 458,
+  "lyric": "天",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   60
+  ],
+  "durMs": 150,
+  "newPitch": 69,
+  "mean": -187,
+  "fromQ": 472,
+  "toQ": 472.375
+ },
+ {
+  "i": 459,
+  "lyric": "-",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   60
+  ],
+  "durMs": 850,
+  "newPitch": 72,
+  "mean": -136,
+  "fromQ": 472.375,
+  "toQ": 474.5
+ },
+ {
+  "i": 461,
+  "lyric": "烟",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   165,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 69,
+  "mean": -201,
+  "fromQ": 475.5,
+  "toQ": 476
+ },
+ {
+  "i": 464,
+  "lyric": "瞬",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   360,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 73,
+  "mean": 159,
+  "fromQ": 477.5,
+  "toQ": 478.5
+ },
+ {
+  "i": 469,
+  "lyric": "-",
+  "pitch": 59,
+  "kind": "back",
+  "ornMs": [
+   60,
+   100
+  ],
+  "durMs": 100,
+  "newPitch": 57,
+  "mean": -206,
+  "fromQ": 479.75,
+  "toQ": 480
+ },
+ {
+  "i": 474,
+  "lyric": "少",
+  "pitch": 61,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 200,
+  "newPitch": 63,
+  "mean": 183,
+  "fromQ": 483,
+  "toQ": 483.5
+ },
+ {
+  "i": 476,
+  "lyric": "那",
+  "pitch": 59,
+  "kind": "back",
+  "ornMs": [
+   255,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 58,
+  "mean": -146,
+  "fromQ": 484.5,
+  "toQ": 485.5
+ },
+ {
+  "i": 477,
+  "lyric": "般",
+  "pitch": 57,
+  "kind": "back",
+  "ornMs": [
+   170,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 60,
+  "mean": 272,
+  "fromQ": 485.5,
+  "toQ": 486
+ },
+ {
+  "i": 482,
+  "lyric": "的",
+  "pitch": 61,
+  "kind": "front",
+  "ornMs": [
+   0,
+   95
+  ],
+  "durMs": 200,
+  "newPitch": 59,
+  "mean": -238,
+  "fromQ": 488.5,
+  "toQ": 489
+ },
+ {
+  "i": 483,
+  "lyric": "温",
+  "pitch": 66,
+  "kind": "front",
+  "ornMs": [
+   0,
+   215
+  ],
+  "durMs": 400,
+  "newPitch": 63,
+  "mean": -337,
+  "fromQ": 489,
+  "toQ": 490
+ },
+ {
+  "i": 484,
+  "lyric": "柔",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   270,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 58,
+  "mean": -582,
+  "fromQ": 490,
+  "toQ": 491
+ },
+ {
+  "i": 485,
+  "lyric": "不",
+  "pitch": 59,
+  "kind": "back",
+  "ornMs": [
+   120,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 57,
+  "mean": -245,
+  "fromQ": 491,
+  "toQ": 491.5
+ },
+ {
+  "i": 489,
+  "lyric": "流",
+  "pitch": 59,
+  "kind": "front",
+  "ornMs": [
+   0,
+   70
+  ],
+  "durMs": 200,
+  "newPitch": 57,
+  "mean": -218,
+  "fromQ": 494,
+  "toQ": 494.5
+ },
+ {
+  "i": 493,
+  "lyric": "依",
+  "pitch": 61,
+  "kind": "front",
+  "ornMs": [
+   0,
+   40
+  ],
+  "durMs": 200,
+  "newPitch": 59,
+  "mean": -199,
+  "fromQ": 496.5,
+  "toQ": 497
+ },
+ {
+  "i": 494,
+  "lyric": "旧",
+  "pitch": 64,
+  "kind": "front",
+  "ornMs": [
+   0,
+   55
+  ],
+  "durMs": 100,
+  "newPitch": 62,
+  "mean": -204,
+  "fromQ": 497,
+  "toQ": 497.25
+ },
+ {
+  "i": 495,
+  "lyric": "-",
+  "pitch": 66,
+  "kind": "back",
+  "ornMs": [
+   180,
+   300
+  ],
+  "durMs": 300,
+  "newPitch": 64,
+  "mean": -164,
+  "fromQ": 497.25,
+  "toQ": 498
+ },
+ {
+  "i": 496,
+  "lyric": "会",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   225,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 62,
+  "mean": -228,
+  "fromQ": 498,
+  "toQ": 499
+ },
+ {
+  "i": 497,
+  "lyric": "为",
+  "pitch": 61,
+  "kind": "back",
+  "ornMs": [
+   85,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 57,
+  "mean": -412,
+  "fromQ": 499,
+  "toQ": 499.5
+ },
+ {
+  "i": 500,
+  "lyric": "笑",
+  "pitch": 57,
+  "kind": "front",
+  "ornMs": [
+   0,
+   25
+  ],
+  "durMs": 200,
+  "newPitch": 59,
+  "mean": 183,
+  "fromQ": 501.5,
+  "toQ": 502
+ },
+ {
+  "i": 502,
+  "lyric": "化",
+  "pitch": 52,
+  "kind": "back",
+  "ornMs": [
+   125,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 48,
+  "mean": -436,
+  "fromQ": 502.5,
+  "toQ": 503
+ },
+ {
+  "i": 504,
+  "lyric": "只",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   135,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 59,
+  "mean": -525,
+  "fromQ": 503.5,
+  "toQ": 504
+ },
+ {
+  "i": 507,
+  "lyric": "你",
+  "pitch": 57,
+  "kind": "back",
+  "ornMs": [
+   355,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 58,
+  "mean": 141,
+  "fromQ": 505.5,
+  "toQ": 506.5
+ },
+ {
+  "i": 508,
+  "lyric": "梦",
+  "pitch": 64,
+  "kind": "back",
+  "ornMs": [
+   370,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 66,
+  "mean": 222,
+  "fromQ": 506.5,
+  "toQ": 507.5
+ },
+ {
+  "i": 509,
+  "lyric": "境",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   140,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 66,
+  "mean": -257,
+  "fromQ": 507.5,
+  "toQ": 508
+ },
+ {
+  "i": 510,
+  "lyric": "才",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   310,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 70,
+  "mean": -137,
+  "fromQ": 508,
+  "toQ": 509
+ },
+ {
+  "i": 511,
+  "lyric": "会",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   140,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 67,
+  "mean": -165,
+  "fromQ": 509,
+  "toQ": 509.5
+ },
+ {
+  "i": 512,
+  "lyric": "被",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   45
+  ],
+  "durMs": 400,
+  "newPitch": 67,
+  "mean": -209,
+  "fromQ": 509.5,
+  "toQ": 510.5
+ },
+ {
+  "i": 513,
+  "lyric": "具",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   40
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": -129,
+  "fromQ": 510.5,
+  "toQ": 511
+ },
+ {
+  "i": 514,
+  "lyric": "象",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   75
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -248,
+  "fromQ": 511,
+  "toQ": 511.5
+ },
+ {
+  "i": 517,
+  "lyric": "使",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   105
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": -293,
+  "fromQ": 512.5,
+  "toQ": 513
+ },
+ {
+  "i": 520,
+  "lyric": "浪",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   145,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -185,
+  "fromQ": 515,
+  "toQ": 515.5
+ },
+ {
+  "i": 522,
+  "lyric": "不",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   220,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 68,
+  "mean": -321,
+  "fromQ": 516.5,
+  "toQ": 517.5
+ },
+ {
+  "i": 523,
+  "lyric": "会",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 200,
+  "newPitch": 68,
+  "mean": -108,
+  "fromQ": 517.5,
+  "toQ": 518
+ },
+ {
+  "i": 524,
+  "lyric": "消",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   140
+  ],
+  "durMs": 200,
+  "newPitch": 72,
+  "mean": -383,
+  "fromQ": 518,
+  "toQ": 518.5
+ },
+ {
+  "i": 525,
+  "lyric": "亡",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   45
+  ],
+  "durMs": 400,
+  "newPitch": 75,
+  "mean": 198,
+  "fromQ": 518.5,
+  "toQ": 519.5
+ },
+ {
+  "i": 528,
+  "lyric": "的",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   180,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 74,
+  "mean": 111,
+  "fromQ": 520.5,
+  "toQ": 521
+ },
+ {
+  "i": 529,
+  "lyric": "爱",
+  "pitch": 76,
+  "kind": "front",
+  "ornMs": [
+   0,
+   40
+  ],
+  "durMs": 100,
+  "newPitch": 75,
+  "mean": -142,
+  "fromQ": 521,
+  "toQ": 521.25
+ },
+ {
+  "i": 530,
+  "lyric": "-",
+  "pitch": 78,
+  "kind": "back",
+  "ornMs": [
+   260,
+   300
+  ],
+  "durMs": 300,
+  "newPitch": 77,
+  "mean": -129,
+  "fromQ": 521.25,
+  "toQ": 522
+ },
+ {
+  "i": 531,
+  "lyric": "意",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   340,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 74,
+  "mean": -164,
+  "fromQ": 522,
+  "toQ": 523
+ },
+ {
+  "i": 532,
+  "lyric": "横",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   150,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 69,
+  "mean": -197,
+  "fromQ": 523,
+  "toQ": 523.5
+ },
+ {
+  "i": 534,
+  "lyric": "海",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   270,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 67,
+  "mean": -159,
+  "fromQ": 524.5,
+  "toQ": 525.5
+ },
+ {
+  "i": 535,
+  "lyric": "角",
+  "pitch": 68,
+  "kind": "back",
+  "ornMs": [
+   170,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 69,
+  "mean": 109,
+  "fromQ": 525.5,
+  "toQ": 526
+ },
+ {
+  "i": 536,
+  "lyric": "天",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   140,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 67,
+  "mean": -374,
+  "fromQ": 526,
+  "toQ": 526.5
+ },
+ {
+  "i": 540,
+  "lyric": "辰",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   85
+  ],
+  "durMs": 200,
+  "newPitch": 71,
+  "mean": -210,
+  "fromQ": 528.5,
+  "toQ": 529
+ },
+ {
+  "i": 542,
+  "lyric": "月",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   280,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 72,
+  "mean": -402,
+  "fromQ": 530,
+  "toQ": 531
+ },
+ {
+  "i": 543,
+  "lyric": "在",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   175,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 72,
+  "mean": -146,
+  "fromQ": 531,
+  "toQ": 531.5
+ },
+ {
+  "i": 544,
+  "lyric": "梦",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   300,
+   395
+  ],
+  "durMs": 400,
+  "newPitch": 68,
+  "mean": -300,
+  "fromQ": 531.5,
+  "toQ": 532.5
+ },
+ {
+  "i": 545,
+  "lyric": "境",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   195,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 69,
+  "mean": -173,
+  "fromQ": 532.5,
+  "toQ": 533.5
+ },
+ {
+  "i": 547,
+  "lyric": "震",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   90
+  ],
+  "durMs": 200,
+  "newPitch": 68,
+  "mean": -287,
+  "fromQ": 534,
+  "toQ": 534.5
+ },
+ {
+  "i": 550,
+  "lyric": "被",
+  "pitch": 76,
+  "kind": "back",
+  "ornMs": [
+   150,
+   200
+  ],
+  "durMs": 200,
+  "newPitch": 73,
+  "mean": -286,
+  "fromQ": 535.5,
+  "toQ": 536
+ },
+ {
+  "i": 551,
+  "lyric": "你",
+  "pitch": 71,
+  "kind": "back",
+  "ornMs": [
+   215,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 68,
+  "mean": -342,
+  "fromQ": 536,
+  "toQ": 537
+ },
+ {
+  "i": 556,
+  "lyric": "抵",
+  "pitch": 73,
+  "kind": "front",
+  "ornMs": [
+   0,
+   25
+  ],
+  "durMs": 100,
+  "newPitch": 72,
+  "mean": -116,
+  "fromQ": 540.5,
+  "toQ": 540.75
+ },
+ {
+  "i": 557,
+  "lyric": "-",
+  "pitch": 74,
+  "kind": "back",
+  "ornMs": [
+   170,
+   300
+  ],
+  "durMs": 300,
+  "newPitch": 71,
+  "mean": -267,
+  "fromQ": 540.75,
+  "toQ": 541.5
+ },
+ {
+  "i": 559,
+  "lyric": "身",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   40
+  ],
+  "durMs": 100,
+  "newPitch": 71,
+  "mean": 244,
+  "fromQ": 542.5,
+  "toQ": 542.75
+ },
+ {
+  "i": 560,
+  "lyric": "-",
+  "pitch": 71,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 200,
+  "newPitch": 70,
+  "mean": -135,
+  "fromQ": 542.75,
+  "toQ": 543.25
+ },
+ {
+  "i": 561,
+  "lyric": "-",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   80,
+   100
+  ],
+  "durMs": 100,
+  "newPitch": 68,
+  "mean": -142,
+  "fromQ": 543.25,
+  "toQ": 543.5
+ },
+ {
+  "i": 562,
+  "lyric": "旁",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   295
+  ],
+  "durMs": 1000,
+  "newPitch": 67,
+  "mean": -240,
+  "fromQ": 543.5,
+  "toQ": 546
+ },
+ {
+  "i": 564,
+  "lyric": "一",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   70
+  ],
+  "durMs": 200,
+  "newPitch": 66,
+  "mean": -260,
+  "fromQ": 546.5,
+  "toQ": 547
+ },
+ {
+  "i": 566,
+  "lyric": "最",
+  "pitch": 73,
+  "kind": "back",
+  "ornMs": [
+   270,
+   400
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": -223,
+  "fromQ": 547.5,
+  "toQ": 548.5
+ },
+ {
+  "i": 568,
+  "lyric": "的",
+  "pitch": 69,
+  "kind": "front",
+  "ornMs": [
+   0,
+   20
+  ],
+  "durMs": 400,
+  "newPitch": 71,
+  "mean": 177,
+  "fromQ": 549.5,
+  "toQ": 550.5
+ },
+ {
+  "i": 572,
+  "lyric": "-",
+  "pitch": 69,
+  "kind": "back",
+  "ornMs": [
+   1575,
+   1600
+  ],
+  "durMs": 1600,
+  "newPitch": 67,
+  "mean": -221,
+  "fromQ": 552,
+  "toQ": 556
+ }
+]

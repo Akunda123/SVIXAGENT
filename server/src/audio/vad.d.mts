@@ -1,0 +1,1 @@
+﻿export function vadSegments(inputWav: string, opts?: { threshold?: number; minSpeechMs?: number; minSilenceMs?: number; padMs?: number }): Promise<{ durationSec: number; segments: { startSec: number; endSec: number }[]; windows: number; threshold: number; maxProb: number }>;

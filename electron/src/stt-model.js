@@ -63,6 +63,30 @@ const MODELS = {
       ['tokens.txt', 'tokens.txt'],
     ],
   },
+  /* 2026-12-15 加：可选下载的高精度 STT（「可选下载」页也会列；这个表是 STT 服务加载模型用的） */
+  sensevoice: {
+    label: 'SenseVoice（离线，中英日韩粤，226MB）',
+    nameKey: 'main.stt.model.sensevoice.name',
+    descKey: 'main.stt.model.sensevoice.desc',
+    kind: 'sensevoice',
+    repo: 'csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09',
+    files: [
+      ['model.int8.onnx', 'model.int8.onnx'],
+      ['tokens.txt', 'tokens.txt'],
+    ],
+  },
+  'whisper-large-v3': {
+    label: 'Whisper large-v3（离线，多语，1.7GB）',
+    nameKey: 'main.stt.model.whisperLarge.name',
+    descKey: 'main.stt.model.whisperLarge.desc',
+    kind: 'whisper',
+    repo: 'csukuangfj/sherpa-onnx-whisper-large-v3',
+    files: [
+      ['large-v3-encoder.int8.onnx', 'large-v3-encoder.int8.onnx'],
+      ['large-v3-decoder.int8.onnx', 'large-v3-decoder.int8.onnx'],
+      ['large-v3-tokens.txt', 'large-v3-tokens.txt'],
+    ],
+  },
 }
 
 const MODEL_IDS = Object.keys(MODELS)

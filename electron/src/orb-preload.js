@@ -52,6 +52,10 @@ syncHtmlLang(__i18n)
 contextBridge.exposeInMainWorld('svi18n', __i18n)
 
 contextBridge.exposeInMainWorld('akdagent', {
+    /** 聊天框工具栏的 F0 按钮 → 打开 F0 调声窗口 */
+    openF0: () => ipcRenderer.send('akdagent-open-f0'),
+    /** SVDaw 状态灯：读 %USERPROFILE%\.dsh-akdagent\svdaw-status.json（主进程读） */
+    dawStatus: () => ipcRenderer.invoke('akdagent-daw-status'),
   toggle: () => ipcRenderer.send('akdagent-toggle-chat'),
   dragStart: (id) => ipcRenderer.send('akdagent-drag-start', id),
   dragMove: (id) => ipcRenderer.send('akdagent-drag-move', id),

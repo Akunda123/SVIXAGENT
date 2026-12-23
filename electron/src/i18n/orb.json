@@ -80,7 +80,11 @@
     "orb.mic.stop": "停止录音",
     "orb.mic.transcribing": "识别中…",
     "ux.window.resize": "调整大小（{0}）",
-    "ux.window.orb": "悬浮球：拖动移动，点击展开"
+    "ux.window.orb": "悬浮球：拖动移动，点击展开",
+    "orb.question.cua.allowSession": "本次会话允许",
+    "orb.question.cua.deny": "拒绝",
+    "orb.question.cua.alwaysAllow": "始终允许",
+    "orb.question.cua.alwaysDeny": "始终拒绝"
   },
   "zh-Hant": {
     "orb.toolbar.reloadTitle": "恢復聊天記錄（重新載入全部段的歷史）",
@@ -163,7 +167,11 @@
     "orb.mic.stop": "停止錄音",
     "orb.mic.transcribing": "辨識中…",
     "ux.window.resize": "調整大小（{0}）",
-    "ux.window.orb": "懸浮球：拖曳移動，點擊展開"
+    "ux.window.orb": "懸浮球：拖曳移動，點擊展開",
+    "orb.question.cua.allowSession": "本次工作階段允許",
+    "orb.question.cua.deny": "拒絕",
+    "orb.question.cua.alwaysAllow": "始終允許",
+    "orb.question.cua.alwaysDeny": "始終拒絕"
   },
   "en": {
     "orb.toolbar.reloadTitle": "Reload chat history (all segments)",
@@ -246,7 +254,11 @@
     "orb.mic.stop": "Stop recording",
     "orb.mic.transcribing": "Transcribing…",
     "ux.window.resize": "Resize ({0})",
-    "ux.window.orb": "Orb: drag to move, click to open"
+    "ux.window.orb": "Orb: drag to move, click to open",
+    "orb.question.cua.allowSession": "Allow for this session",
+    "orb.question.cua.deny": "Deny",
+    "orb.question.cua.alwaysAllow": "Always allow",
+    "orb.question.cua.alwaysDeny": "Always deny"
   },
   "ja": {
     "orb.toolbar.reloadTitle": "チャット履歴を復元（全セグメントを再読み込み）",
@@ -329,6 +341,10 @@
     "orb.mic.stop": "録音を停止",
     "orb.mic.transcribing": "認識中…",
     "ux.window.resize": "サイズ変更（{0}）",
-    "ux.window.orb": "フローティングボール：ドラッグで移動、クリックで開く"
+    "ux.window.orb": "フローティングボール：ドラッグで移動、クリックで開く",
+    "orb.question.cua.allowSession": "このセッションのみ許可",
+    "orb.question.cua.deny": "拒否",
+    "orb.question.cua.alwaysAllow": "常に許可",
+    "orb.question.cua.alwaysDeny": "常に拒否"
   }
 }

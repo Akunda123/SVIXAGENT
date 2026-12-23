@@ -33,6 +33,8 @@ import { runAceCli, runAcep, projectState, aceCliPath, acepScriptPath, ACEP_SCRI
 import { registerAceImportMusicXml } from "./ace/tool-import.js";
 import { registerWriteNotes } from "./write-notes.js";
 import { registerMeasureTempo } from "./tools-tempo.js";
+import { registerKanaTools } from "./tools-kana.js";
+import { registerAudioTools } from "./tools-audio.js"; // 2026-12-16 恢复：schema 已修（z.tuple → 数组的数组，见 tools-kana.ts 注释）
 import { resolveClip } from "./ace/import-io.js";
 import { prepareAceWrite, acceptedVsReadBack, classifyCliFailure } from "./ace/prewrite.js";
 import {
@@ -338,6 +340,15 @@ export function registerTools(server: McpServer): void {
    * 用户 2026-10-06 点名要的"**完全不依赖 SV2 的可变 bpm 测量**"（118–122 这类浮动速度）。 */
   registerMeasureTempo(server);
 
+  /* 日语歌词 汉字→假名（宿主无关）：kuroshiro + kuromoji，或直接解析带 ruby 的 HTML（最准）。
+   * 2026-12-16：之前因 `readings` 用了 z.tuple → JSON Schema 生成元组形式，DSH 校验器拒收
+   *   （`Invalid schema for function 'mcp__sv__sv_kanji_to_kana'`）被临时注释掉；
+   *   现 schema 已改为 `z.array(z.string()).length(2)`（见 tools-kana.ts）⇒ 恢复注册。 */
+  registerKanaTools(server);
+
+  /* audio_analyze：把音频（整首歌 / SV 分轨）直接交给 GPT-6.3 Astra / Gemini 的原生音频输入。 */
+  registerAudioTools(server);
+
   server.tool(
     "sv_ping",
     "检 Synthesizer V Studio 桥脚本是否在线，返回宿主名称/版本/isSV2。调用其 sv_* 工具前建议先调用本工具确认桥已启动。⚠️ **先看 `hostOutdated`**：为 true 时（目前只有 **IX 1.0.0** 会）宿主过旧 —— 读点类 API（getPoints/getAllPoints/getLinear/getDefinition）会弹框冻住桥，**请先让用户升级宿主（≥1.0.1）**再做读点类操作；其余字段含 hostWarning 原文。可 host 指定目标宿主（sv/ix）",
@@ -594,7 +605,7 @@ server.tool(
     {
       input: z.string().describe("输入音频文件绝对路径（wav/mp3）"),
       outDir: z.string().optional().describe("输出目录（默认输入文件同目录 <文件 _separated/）"),
-      model: z.enum(["Kim_Vocal_2.onnx", "UVR-MDX-NET-Inst_HQ_3.onnx"]).optional().describe("分离模型（默认 Kim_Vocal_2；UVR-MDX-NET-Inst_HQ_3 为乐器优先，伴奏更净）"),
+      model: z.enum(["Kim_Vocal_2.onnx", "UVR-MDX-NET-Inst_HQ_3.onnx", "mel-roformer-syhft", "mel-roformer-duality", "mel-roformer-duality-student"]).optional().describe("分离模型（默认 Kim_Vocal_2；UVR-MDX-NET-Inst_HQ_3 为乐器优先；★★ 高精度 Mel-Band RoFormer ONNX: mel-roformer-duality / mel-roformer-duality-student (Apache-2.0) / mel-roformer-syhft (license 未确认) — 慢很多）"),
     },
     async ({ input, outDir, model }) => {
       const start = Date.now();
@@ -673,21 +684,67 @@ server.tool(
   // 音频分析（纯 JS DSP，本地计算，不依 SV   
 server.tool(
     "sv_analyze_audio",
-    "分析音频文件（WAV）的特征：响 RMS、BPM、节拍序列、调性（key，Krumhansl）、频谱质心、音高中位数（Hz）。可指定时间窗口（startSec/endSec）分析局部片段。纯 JS DSP（@audio/beat + 自研 chroma/Krumhansl），不需 Synthesizer V 在线。输入需 WAV（可 sv_convert_audio 转换）",
+    "分析音频文件（WAV）的特征：响 RMS、BPM、节拍序列、调性（key，Krumhansl）、频谱质心、音高中位数（Hz）、集成响度 integratedLufs（ITU-R BS.1770-4 LUFS，K-weighting + gated 400ms/75%）—— precisionNotes 标注哪些是粗测（BPM/调性/音高中位数）与更准的替代（key→sv_analyze_chord engine=chordnet；音高→sv_extract_notes CREPE/GAME/RMVPE）。可指定时间窗口（startSec/endSec）分析局部片段。纯 JS DSP（@audio/beat + 自研 chroma/Krumhansl），不需 Synthesizer V 在线。输入需 WAV（可 sv_convert_audio 转换）",
     {
       input: z.string().describe("输入 WAV 文件绝对路径"),
       startSec: z.number().optional().describe("起始秒（默认 0）"),
       endSec: z.number().optional().describe("结束秒（默认文件末尾）"),
       bpm: z.number().optional().describe("指定 BPM（可选）：用它重新对齐拍 返回 bpm 的节拍序列；省略则自由检测并返回 bpmCandidates"),
+      bpmModel: z.enum(["dsp", "beat-this"]).optional().describe("BPM/拍点引擎：dsp（默认，@audio/beat 启发式粗测）/ beat-this（Beat This! ONNX 高精度，返回 beatThis:{bpm,beats,downbeats}）"),
     },
-    async ({ input, startSec, endSec, bpm }) => {
+    async ({ input, startSec, endSec, bpm, bpmModel }) => {
       const start = Date.now();
       try {
         const res = await analyzeAudio(input, startSec ?? 0, endSec, { bpm });
+        if (bpmModel === "beat-this") {
+          const { beatThis } = (await import("./audio/beat-this.mjs")) as any;
+          const bt = await beatThis(input);
+          return textResult({ ok: true, ...res, bpmModel: "beat-this", bpm: bt.bpm ?? res.bpm, beatThis: bt, elapsedMs: Date.now() - start });
+        }
         return textResult({ ok: true, ...res, elapsedMs: Date.now() - start });
       } catch (e) {
         return textResult({ ok: false, error: e instanceof Error ? e.message : String(e), elapsedMs: Date.now() - start });
       }
+    }
+  );
+
+
+  // Silero VAD 语音活动检测
+  server.tool(
+    "sv_audio_vad",
+    "**Silero VAD (v5 ONNX，2MB)** 语音/人声活动检测：找出一段音频里哪些时间段有人在唱/说话（输出 segments [{startSec,endSec}]）。16k mono 512-sample 窗 + state 逐窗传递；threshold 0.5、minSpeech 50ms、minSilence 100ms、pad 30ms（可调）。纯 Node onnxruntime-node，不依赖 Python。适合：抓气口/断句、F0 分析跳过静音、STT 前筛段。",
+    {
+      input: z.string().describe("输入 WAV 绝对路径"),
+      threshold: z.number().optional().describe("VAD 概率阈值（默认 0.5）"),
+      minSpeechMs: z.number().optional().describe("最短语音段（毫秒，默认 50）"),
+      minSilenceMs: z.number().optional().describe("最小静音间隙（毫秒，默认 100）"),
+      padMs: z.number().optional().describe("段首尾补边（毫秒，默认 30）"),
+    },
+    async ({ input, threshold, minSpeechMs, minSilenceMs, padMs }) => {
+      const start = Date.now();
+      try {
+        const { vadSegments } = (await import("./audio/vad.mjs")) as any;
+        const res = await vadSegments(input, { threshold, minSpeechMs, minSilenceMs, padMs });
+        return textResult({ ok: true, ...res, elapsedMs: Date.now() - start });
+      } catch (e) { return textResult({ ok: false, error: e instanceof Error ? e.message : String(e) }); }
+    }
+  );
+
+  // htdemucs_ft drums specialist（ONNX，302MB）
+  server.tool(
+    "sv_separate_drums",
+    "**htdemucs_ft drums specialist (ONNX 302MB)** 鼓点分离：从混音中提出纯鼓组 stem（drums.wav）。44.1k 立体声；7.8s 段 / 25% overlap / 线性 fade 窗 OLA（照 infer.py）。注意：该模型也会吐 bass/other/vocals 四行，但只有 drums 行是训练目标（其余是副产物，不可用）。CPU 较慢。",
+    {
+      input: z.string().describe("输入 WAV 绝对路径（44.1kHz）"),
+      outDir: z.string().optional().describe("输出目录（默认输入同目录 <名>_drums/）"),
+    },
+    async ({ input, outDir }) => {
+      const start = Date.now();
+      try {
+        const { separateDrums } = (await import("./audio/demucs-drums.mjs")) as any;
+        const res = await separateDrums(input, outDir);
+        return textResult({ ok: true, ...res, elapsedMs: Date.now() - start });
+      } catch (e) { return textResult({ ok: false, error: e instanceof Error ? e.message : String(e) }); }
     }
   );
 
@@ -711,12 +768,38 @@ server.tool(
     }
   );
 
-  // 干声  音符块（CREPE onnx 音高检测，本地离线   
+  // 干声 → 音符块（CREPE / GAME，本地离线）
 server.tool(
     "sv_extract_notes",
-    "从干声（人声 WAV）提取音符块（音高+起止时间），基于 CREPE onnx 音高检测模型（本地推理，精度高）。返回 [{midi（C4=60  onsetSec, durationSec, confidence, freqHz}]。可用于干声 MIDI /  SV 音符。输入需 WAV（建议先 sv_separate_vocals  sv_convert_audio 预处理）",
-    { input: z.string().describe("输入 WAV 文件绝对路径") },
-    async ({ input }) => {
+    "从音频（WAV）提取音符块（音高+起止时间）。四个引擎（`engine`，默认 crepe）：**crepe** = CREPE onnx 音高检测（人声单旋律），返回 [{midi(C4=60), onsetSec, durationSec, confidence, freqHz}]；**game** = **GAME**（openvpi/GAME v1.0.3，ONNX；人声单旋律 + presence；small 随包，medium/large 不随包、需在客户端「可选下载」页下载）——浮点音高 + presence + 音符切分（D3PM）、可给语言先验、可给已知区域时长（align，knownDurationsSec）、可导出 mid/txt/csv；**basic_pitch** = **Basic Pitch**（Spotify，Apache-2.0，ONNX 225 KB，`server/models/nmp.onnx`）——**多音高**乐器扒谱（钢琴/吉他/贝斯/铺底，输出 polyphonic 音符 + amplitude），返回 {engine:\"basic_pitch\", notes:[{midi,onsetSec,durationSec,amplitude}], frameCount, params}；**rmvpe** = **RMVPE**（RVC 的 F0 模型，Scicom-intl ONNX，177 MB，需「可选下载」页下载）——人声 F0→音符（比 CREPE 在脏人声上稳），返回 {engine:\"rmvpe\", notes:[{midi,onsetSec,durationSec,confidence,freqHz}]}。输入需 WAV（建议先 sv_separate_vocals → sv_convert_audio 预处理）。",
+    {
+      input: z.string().optional().describe("输入 WAV 文件绝对路径（与 inputs 二选一）"),
+      inputs: z.array(z.string()).optional().describe("（game / basic_pitch / 批量）多个 WAV 路径；给了它就按数组处理，返回 {count, results:[...]}"),
+      engine: z.enum(["crepe", "game", "basic_pitch", "rmvpe"]).optional().describe("引擎：crepe（默认，CREPE，人声）/ game（GAME，人声）/ basic_pitch（Basic Pitch，多音高乐器）/ rmvpe（RMVPE，人声 F0→音符；需可选下载的 rmvpe.onnx）"),
+      model: z.enum(["small", "medium", "large"]).optional().describe("（仅 game）模型档位：small（默认，51 MB，随包）/ medium（171 MB）/ large（345 MB）—— medium/large 不随包，需在客户端「可选下载」页下载到本机"),
+      language: z.enum(["en", "ja", "zh", "yue"]).optional().describe("（仅 game）语言先验；省略 = 通用（0）"),
+      samplingSteps: z.number().int().min(1).max(64).optional().describe("（仅 game）D3PM 采样步数（默认 8）"),
+      boundaryThreshold: z.number().optional().describe("（仅 game）边界解码阈值（默认 0.2）"),
+      boundaryRadius: z.number().int().optional().describe("（仅 game）边界局部极大半径（帧，默认 2）"),
+      scoreThreshold: z.number().optional().describe("（仅 game）音符 presence 阈值（默认 0.2）"),
+      knownDurationsSec: z.array(z.number()).optional().describe("（仅 game / align）已知区域时长（秒，如词时长）→ 用 dur2bd 变已知边界，在区域内切音符"),
+      onsetThreshold: z.number().optional().describe("（仅 basic_pitch）onset 阈值（默认 0.5）"),
+      frameThreshold: z.number().optional().describe("（仅 basic_pitch）frame 阈值（默认 0.3）"),
+      minimumNoteLengthMs: z.number().optional().describe("（仅 basic_pitch）最短音符（毫秒，默认 127.7）"),
+      minFreq: z.number().optional().describe("（仅 basic_pitch）最低频率 Hz（默认不限）"),
+      maxFreq: z.number().optional().describe("（仅 basic_pitch）最高频率 Hz（默认不限）"),
+      melodiaTrick: z.boolean().optional().describe("（仅 basic_pitch）melodia trick 补音（默认 true）"),
+      inferOnsets: z.boolean().optional().describe("（仅 basic_pitch）用帧幅度差分补 onset（默认 true）"),
+      voicingThreshold: z.number().optional().describe("（仅 rmvpe）声发音阈值（默认 0.35）"),
+      startSec: z.number().optional().describe("（game / basic_pitch）只分析这一段（起点，秒）"),
+      endSec: z.number().optional().describe("（game / basic_pitch）只分析这一段（终点，秒）"),
+      outDir: z.string().optional().describe("（仅 game）导出目录（默认与输入同目录）"),
+      outputFormats: z.array(z.enum(["mid", "txt", "csv"])).optional().describe("（仅 game）导出格式：mid / txt / csv（不传 = 不导出）"),
+      tempo: z.number().optional().describe("（仅 game）MIDI 导出速度（BPM，默认 120）"),
+      pitchFormat: z.enum(["number", "name"]).optional().describe("（仅 game）文本导出音高写法（默认 name，如 C4+10）"),
+      roundPitch: z.boolean().optional().describe("（仅 game）文本导出音高取整（默认 false）"),
+    },
+    async ({ input, inputs, engine, model, language, samplingSteps, boundaryThreshold, boundaryRadius, scoreThreshold, knownDurationsSec, onsetThreshold, frameThreshold, minimumNoteLengthMs, minFreq, maxFreq, melodiaTrick, inferOnsets, voicingThreshold, startSec, endSec, outDir, outputFormats, tempo, pitchFormat, roundPitch }) => {
       const start = Date.now();
       try {
         // ⚠️ **动态 import**（2026-09-26 改）：note-extract 静态 import onnxruntime-node，
@@ -724,6 +807,46 @@ server.tool(
         //    （最常见：缺 Microsoft Visual C++ 运行库；也见过杀软拦截）。
         //    静态 import 会让**整颗 MCP server 起不来**（exit 1），44 个工具全陪葬；
         //    改成运行时懒加载后，只有这一个工具报错，其余照常可用。
+        if (engine === "rmvpe") {
+          const { extractNotesRmvpe } = await import("./audio/rmvpe.js");
+          const list = inputs && inputs.length ? inputs : input ? [input] : [];
+          if (list.length === 0) return textResult({ ok: false, error: "input 或 inputs 至少给一个 WAV 路径" });
+          const opts = { voicingThreshold, startSec, endSec };
+          if (list.length === 1 && !(inputs && inputs.length)) {
+            const res = await extractNotesRmvpe(list[0], opts);
+            return textResult({ ok: true, ...res, elapsedMs: Date.now() - start });
+          }
+          const results: unknown[] = [];
+          for (const p of list) results.push(await extractNotesRmvpe(p, opts));
+          return textResult({ ok: true, count: results.length, results, elapsedMs: Date.now() - start });
+        }
+        if (engine === "basic_pitch") {
+          const { extractNotesBasicPitch } = await import("./audio/basic-pitch.js");
+          const list = inputs && inputs.length ? inputs : input ? [input] : [];
+          if (list.length === 0) return textResult({ ok: false, error: "input 或 inputs 至少给一个 WAV 路径" });
+          const opts = { onsetThreshold, frameThreshold, minimumNoteLengthMs, minFreq, maxFreq, melodiaTrick, inferOnsets, startSec, endSec };
+          if (list.length === 1 && !(inputs && inputs.length)) {
+            const res = await extractNotesBasicPitch(list[0], opts);
+            return textResult({ ok: true, ...res, elapsedMs: Date.now() - start });
+          }
+          const results: unknown[] = [];
+          for (const p of list) results.push(await extractNotesBasicPitch(p, opts));
+          return textResult({ ok: true, count: results.length, results, elapsedMs: Date.now() - start });
+        }
+        if (engine === "game") {
+          const { extractNotesGame } = await import("./audio/game.js");
+          const list = inputs && inputs.length ? inputs : input ? [input] : [];
+          if (list.length === 0) return textResult({ ok: false, error: "input 或 inputs 至少给一个 WAV 路径" });
+          const opts = { model, language, samplingSteps, boundaryThreshold, boundaryRadius, scoreThreshold, knownDurationsSec, startSec, endSec, outDir, outputFormats, tempo, pitchFormat, roundPitch };
+          if (list.length === 1 && !(inputs && inputs.length)) {
+            const res = await extractNotesGame(list[0], opts);
+            return textResult({ ok: true, ...res, elapsedMs: Date.now() - start });
+          }
+          const results: unknown[] = [];
+          for (const p of list) results.push(await extractNotesGame(p, opts));
+          return textResult({ ok: true, count: results.length, results, elapsedMs: Date.now() - start });
+        }
+        if (!input) return textResult({ ok: false, error: "crepe 引擎需要 input（单个 WAV 路径）" });
         const { extractNotes } = await import("./audio/note-extract.js");
         const res = await extractNotes(input);
         return textResult({ ok: true, ...res, elapsedMs: Date.now() - start });
@@ -733,6 +856,41 @@ server.tool(
           ? `${msg}\n⇒ ONNX 运行库没能加载（常见原因：缺 Microsoft Visual C++ 2015-2022 Redistributable；或被安全软件拦了）。只有这一个工具受影响，其它工具照常可用。`
           : msg;
         return textResult({ ok: false, error: friendly, elapsedMs: Date.now() - start });
+      }
+    }
+  );
+
+  // GAME align：DiffSinger transcriptions.csv → note_seq/note_dur/note_slur（动态加载 onnxruntime）
+server.tool(
+    "sv_game_align_transcriptions",
+    "**GAME align**：对 DiffSinger `transcriptions.csv` 用 GAME 生成/回填 `note_seq` / `note_dur`（useWb 时还有 `note_slur`）。读 ph_seq/ph_dur/ph_num → 词时长 + 词 v/uv → GAME（known_durations=词时长）在词内切音符估音高 → 音符对词；其它列原样保留；wav 默认 `<csv 同目录>/wavs/<name>.wav`（wavDir 可覆盖；只收 WAV）。uv：uvVocab（默认 [AP,SP,br,sil]，空数组=不判）/ uvWordCond（lead|all）/ uvNoteCond（predict|follow）/ useWb（false 跳过词对齐，presence 直接写 rest）。输出 csv：没给 outPath 且没 overwrite → `<name>.aligned.csv`；原地写必须 overwrite:true。",
+    {
+      csvPath: z.string().describe("DiffSinger transcriptions.csv 绝对路径"),
+      wavDir: z.string().optional().describe("wav 目录（默认 <csv 同目录>/wavs）"),
+      outPath: z.string().optional().describe("输出 csv 路径；省略：overwrite=true 原地，否则 <name>.aligned.csv"),
+      overwrite: z.boolean().optional().describe("允许原地覆盖 csv（默认 false）"),
+      model: z.enum(["small", "medium", "large"]).optional().describe("GAME 模型档位（默认 small；medium/large 不随包，需在客户端「可选下载」页下载）"),
+      language: z.enum(["en", "ja", "zh", "yue"]).optional().describe("语言先验；省略 = 通用"),
+      samplingSteps: z.number().int().min(1).max(64).optional().describe("D3PM 采样步数（默认 8）"),
+      boundaryThreshold: z.number().optional().describe("边界阈值（默认 0.2）"),
+      boundaryRadius: z.number().int().optional().describe("边界半径（帧，默认 2）"),
+      scoreThreshold: z.number().optional().describe("presence 阈值（默认 0.2）"),
+      useWb: z.boolean().optional().describe("是否做词-音符对齐（默认 true；false = 对应 --no-wb）"),
+      uvVocab: z.array(z.string()).optional().describe("未发声音素表（默认 [AP,SP,br,sil]；[] = 不做 uv 判定）"),
+      uvWordCond: z.enum(["lead", "all"]).optional().describe("词 v/uv 判据（默认 lead）"),
+      uvNoteCond: z.enum(["predict", "follow"]).optional().describe("音符 v/uv（默认 predict：模型 presence；follow：跟词）"),
+      tol: z.number().optional().describe("对齐容差（秒，默认 0.01）"),
+    },
+    async (args) => {
+      try {
+        const { alignGameTranscriptions } = await import("./audio/game-transcriptions.js");
+        return textResult(await alignGameTranscriptions(args));
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        const friendly = /onnxruntime|napi-v6|\.node\b/i.test(msg)
+          ? `${msg}\n⇒ ONNX 运行库没能加载（常见原因：缺 Microsoft Visual C++ 2015-2022 Redistributable；或被安全软件拦了）。`
+          : msg;
+        return textResult({ ok: false, error: friendly });
       }
     }
   );
@@ -1215,19 +1373,25 @@ const alignTempoRes = await executeOp("apply_tempo", {
       textResult(adjustStyle(targetVoice, styleName, { index, count, amplitude }))
   );
 
-  // 音频和弦估计（纯音频 chroma 模板匹配，无 MIDI   
+  // 音频和弦估计（dsp = chroma 模板；chordnet = ChordMini ChordNet 170 类，全曲分段）
 server.tool(
     "sv_analyze_chord",
-    "估计音频文件（WAV）的和弦：直接从波形算 chroma（12 音级能量曲线），再与和弦模板（大 小三/七和弦等）匹配打分。纯音频、无 MIDI、无需音符提取。返回最优候选（ root/quality/score）与 chroma 向量。适合伴奏/和弦清晰的音频；纯干声（单旋律无伴奏）和弦判定意义有限。输入需 WAV（可 sv_convert_audio  sv_separate_vocals 预处理）。可选时间窗口",
+    "估计音频文件（WAV）的和弦。两个引擎（`engine`，默认 dsp）：**dsp** = 直接从波形算 chroma（12 音级能量曲线）+ 和弦模板匹配，返回最优候选 + chroma；**chordnet** = **ChordMini ChordNet**（chordnet.onnx，170 类和弦，MIT，server/models/chordnet/ 约 16 MB；CPU 上按随模型的 cqt-plan 生成 log-CQT 特征）——**全曲分段**，返回 segments [{start, end, chord, root, quality}] + frameDuration + timing。纯音频、无 MIDI。输入需 WAV（可 sv_convert_audio → sv_separate_vocals 预处理）。可选时间窗口（chordnet 的 start/end 相对窗口起点）。",
     {
       input: z.string().describe("输入 WAV 文件绝对路径"),
+      engine: z.enum(["dsp", "chordnet"]).optional().describe("引擎：dsp（默认，chroma 模板）/ chordnet（ChordNet 170 类全曲分段）"),
       startSec: z.number().optional().describe("起始秒（默认 0）"),
       endSec: z.number().optional().describe("结束秒（默认文件末尾）"),
-      maxCandidates: z.number().int().min(1).max(5).optional().describe("返回候选数（默认 1）"),
+      maxCandidates: z.number().int().min(1).max(5).optional().describe("（仅 dsp）返回候选数（默认 1）"),
     },
-    async ({ input, startSec, endSec, maxCandidates }) => {
+    async ({ input, startSec, endSec, maxCandidates, engine }) => {
       const start = Date.now();
       try {
+        if (engine === "chordnet") {
+          const { analyzeChordNet } = await import("./audio/chordnet.js");
+          const res = await analyzeChordNet(input, { startSec, endSec });
+          return textResult({ ok: true, ...res, elapsedMs: Date.now() - start });
+        }
         //  WAV mono（复 analyze 的读取逻辑         
 const { readMonoFromWav } = await import("./audio/analyze.js");
         const { signal, sr } = readMonoFromWav(input, startSec ?? 0, endSec);
@@ -1242,7 +1406,11 @@ const { readMonoFromWav } = await import("./audio/analyze.js");
           elapsedMs: Date.now() - start,
         });
       } catch (e) {
-        return textResult({ ok: false, error: e instanceof Error ? e.message : String(e), elapsedMs: Date.now() - start });
+        const msg = e instanceof Error ? e.message : String(e);
+        const friendly = /onnxruntime|napi-v6|\.node\b/i.test(msg)
+          ? `${msg}\n⇒ ONNX 运行库没能加载（常见原因：缺 Microsoft Visual C++ 2015-2022 Redistributable；或被安全软件拦了）。只有这一个工具受影响，其它工具照常可用。`
+          : msg;
+        return textResult({ ok: false, error: friendly, elapsedMs: Date.now() - start });
       }
     }
   );
@@ -2258,3 +2426,4 @@ const payloadLen = JSON.stringify(opArgs).length;
     }
   );
 }
+

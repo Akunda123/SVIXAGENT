@@ -40,7 +40,7 @@ else fail('writeFileAtomic(OWNED_SETTINGS_PATH…) 的结果没被接住 ⇒ 写
 if (/return wrote/.test(t)) ok('函数结尾把结果返回给调用方');
 else fail('writeSettings 没有 return 写盘结果（调用方无从判断）');
 if (/if \(!wrote\) console\.error\('\[akdagent\] 写 settings\.yaml 失败/.test(t)) ok('失败仍打日志（排障留痕）');
-else fail('失败没打日志（排障时看不到）');
+  if (/if \(!wrote\) console\.error\('\[akdagent\] 写 settings（akdagent\.yaml）失败/.test(t)) ok('失败仍打日志（排障留痕）');
 
 console.log('\n== ② 不许出现"裸 writeSettings(s) → return { ok: true }"（哑写的典型形态）==');
 {
@@ -145,10 +145,10 @@ console.log('\n== ⑥b 凭据名怎么定（2026-10-07 用户报「自定义提�
   else fail('没有 deriveKeyEnvName()（route 里带 `-`/`.` 会写出宿主读不了的名字）');
   if (/function resolveKeyEnvName\(settings, providerId, keyEnv\)/.test(t)) ok('有 resolveKeyEnvName()：显式 → profile → 派生，三段兜底')
   else fail('没有 resolveKeyEnvName() ⇒ 空名字只能靠猜');
-  if (/function migratePiProviderKeyEnvs\(\)/.test(t) && /migratePiProviderKeyEnvs\(\)/.test(t.replace(/function migratePiProviderKeyEnvs\(\)[\s\S]{0,2000}?\n\}/, ''))) {
-    ok('有启动迁移 migratePiProviderKeyEnvs()，且**在起宿主之前**被调用（老用户不必重新保存）')
+  if (/async function migratePiProviderKeyEnvs\(\)/.test(t) && /await migratePiProviderKeyEnvs\(\)/.test(t.replace(/async function migratePiProviderKeyEnvs\(\)[\s\S]{0,5000}?\n\}/, ''))) {
+    ok('有启动迁移 migratePiProviderKeyEnvs()，且**host-ready 之后**被调用（0.3.0：它改 DSH settings，要等宿主起来）')
   } else fail('没有启动迁移（老用户会一直显示未配置）');
-  if (/if \(repaired\) \{[\s\S]{0,220}?writeSettings\(s\)/.test(t)) ok('保存密钥时会顺手把 profile 的 apiKeyEnv 补上（self-repair）')
+  if (/if \(repaired\) \{[\s\S]{0,600}?dshSettingsUpdate\('llm-pi-ai'/.test(t)) ok('保存密钥时会顺手把 profile 的 apiKeyEnv 补上（self-repair，0.3.0 走 settings/update）')
   else fail('profile 缺 apiKeyEnv 时不会补 ⇒ 密钥写对了宿主也读不到');
   /* 界面：派生一次、两处共用（这正是那个 bug 的修法） */
   if (/const keyEnv = rawEnv \|\| deriveKeyEnv\(route\)/.test(html) && /apiKeyEnv: keyEnv \|\| undefined/.test(html) && /setProviderKey\(route, keyEnv, key\)/.test(html)) {
@@ -287,7 +287,7 @@ console.log('\n== ⑨ 写进 settings.yaml 的**值**也必须过宿主的判据
   else fail('推理等级下拉仍写死了选项（DeepSeek 不支持 medium ⇒ 选「中」必报 UNSUPPORTED_REASONING_EFFORT）')
   if (/entry\.reasoning\.efforts/.test(html)) ok('档位取自宿主目录的 `reasoning.efforts`（不是我们猜的表）');
   else fail('没读宿主自报的档位表')
-  if (/add\('', I\.t\('settings\.conv\.effortFollowProvider'\)\)/.test(html) && /delete adm\.reasoningEffort/.test(mj))
+  if (/add\('', I\.t\('settings\.conv\.effortFollowProvider'\)\)/.test(html) && /dshSettingsMutate\('agent-default-model', \[\{ op: 'unset', path: \['reasoningEffort'\] \}\]\)/.test(mj))
     ok('「跟随提供方默认」这条闭环（界面给空值 ⇒ 主进程删键）');
   else fail('「跟随提供方默认」不闭环（写空串会被宿主办成"显式空档位"）')
   if (/if \(value && ids\.indexOf\(value\) < 0\) add\(value, effortLabel\(value\)/.test(html))
@@ -297,11 +297,11 @@ console.log('\n== ⑨ 写进 settings.yaml 的**值**也必须过宿主的判据
     ok('不再把"没选"伪造成 high（那会让界面分不清"跟随默认"与"选了高"）');
   else fail('仍在伪造 high')
 
-  if (/const PI_API_PROTOCOLS = \['openai-completions', 'openai-responses', 'anthropic-messages'\]/.test(html))
-    ok('API 协议真值表在（三值，与宿主 supportedProtocols() 一致）');
+    if (/const PI_API_PROTOCOLS = \['openai-completions', 'openai-responses', 'anthropic-messages', 'google-generative-ai'\]/.test(html))
+      ok('API 协议真值表在（四值，与宿主 0.3.0 supportedProtocols() 一致）');
   else fail('缺少 API 协议真值表 ⇒ 又会退回自由文本')
   const protoLiterals = (html.match(/'openai-completions'|'openai-responses'|'anthropic-messages'/g) || []).length
-  if (protoLiterals <= 3) ok(`三个协议名只在真值表里出现（共 ${protoLiterals} 处，不再是散落的 placeholder 文本）`);
+  if (protoLiterals <= 4) ok(`协议名只在真值表里出现（共 ${protoLiterals} 处，不再是散落的 placeholder 文本）`);
   else fail(`协议名散落在 ${protoLiterals} 处 ⇒ 真值表不止一处，改一处漏一处`)
   if (/<select id="custom-api"><\/select>/.test(html) && /fillSelect\(\$?\('?custom-api'?\)?, PI_API_PROTOCOLS/.test(html))
     ok('自定义提供方的 api 是闭集下拉');

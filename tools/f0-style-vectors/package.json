@@ -1,0 +1,22 @@
+{
+  "name": "f0-style-vectors",
+  "version": "1.0.0",
+  "description": "风格 → F0 的固定风格向量（32 × f32，fixed_style）",
+  "private": true,
+  "type": "commonjs",
+  "main": "index.js",
+  "exports": {
+    ".": {
+      "require": "./index.js",
+      "import": "./index.mjs"
+    },
+    "./data.json": "./data.json"
+  },
+  "files": [
+    "index.js",
+    "index.mjs",
+    "data.json",
+    "README.md",
+    "HANDOVER.md"
+  ]
+}

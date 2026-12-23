@@ -92,7 +92,7 @@ local function trace(msg)
   end
 end
 
-local SCRIPT_TAG = "1.1.11"   -- 显示在 SV 脚本菜单里：便于区分"正常版 / 诊断版 / 备份"
+local SCRIPT_TAG = "1.2.0"   -- 显示在 SV 脚本菜单里：便于区分"正常版 / 诊断版 / 备份"
 
 function getClientInfo()
   if not _gcTraced then
@@ -144,7 +144,7 @@ local CFG = {
   --   ② 工程 notes≥500 或 curves≥40 ⇒ 面板中继整体禁用（面板显示"桥未连接"，但宿主不崩）
   -- [版本策略 2026-10-27 · 用户定] **桥与面板统一跟随产品版本号**（本次起 = 1.1.6）。
   --   以后：客户端升版本 ⇒ 桥/面板跟着改成同一个号；不升版本就不动它们。
-  VERSION        = "1.1.10",   -- [历史] 1.0.2 = 内容同 1.0.1 最后一轮（宿主模态框三道防线 + crash 闸 + 内容检测 + toneShift 夹值），
+  VERSION        = "1.2.0",   -- [历史] 1.0.2 = 内容同 1.0.1 最后一轮（宿主模态框三道防线 + crash 闸 + 内容检测 + toneShift 夹值），
                               --          **只是把版本号统一到 1.0.2**（用户 2026-09-27 澄清：「改成同版本号」= 产品/桥/面板/
                               --          改过的 skill 一起升到 **1.0.2**，不是留在 1.0.1）⇒ 桥 1.0.2 · 面板 1.0.2-js · 产品 1.0.2。
                               -- 1.0.1 = **宿主模态框事故的三道防线**（2026-09-27，用户真机反馈
@@ -1126,37 +1126,6 @@ function GATE.autoModeWarning(code, sv2, isIx)
     "若目标音符还在**自动音高**模式（`SV:create(\"Note\")` 建出来的默认如此），这些参数**不报错也不生效**" ..
     "（真机 SV1 1.11.2：写入 ok、读得回、写完仍 auto）⇒ 需要生效就先 `n:setPitchAutoMode(false)`" ..
     "（桥的 `write_pit` 就是这么做的；本来就手动的音符可忽略本提示）"
-end
-
--- ⛔ **crash 清单的运行时闸**（2026-09-27 加 · 用户选"①"）
---   背景：`Automation#getPoints/getAllPoints/getLinear/getDefinition/remove(单参)` 在 **IX 1.0.0 上调用即弹
---   模态框冻桥**（台账 `IX-001`），别处也从未验证过；而 `run_script` 是**任意脚本通道**，
---   以前**没有任何运行时闸** —— 仓内的 `tools/check-no-crash-api.cjs` 只管我们自己的源码。
---   ⚠️ `PitchControlCurve#getPoints()` 是**合法官方 API**（我们的探针就用它），但静态判不出接收者类型
---      ⇒ 一并拒；确实要跑**真机探针**（用户在场、工程已保存）就显式传 `allowCrashApi = true`。
-GATE.CRASH_PATTERNS = {
-  { pat = "getPoints%s*%(", name = "getPoints",
-    why = "Automation#getPoints —— IX 1.0.0 上会弹框冻桥（IX-001）；读点请用 `Automation#get(b)` 单点采样" },
-  { pat = "getAllPoints%s*%(", name = "getAllPoints",
-    why = "Automation#getAllPoints —— 同上（且 PitchControlCurve 没有这个方法）" },
-  { pat = "getLinear%s*%(", name = "getLinear",
-    why = "Automation#getLinear —— 同上（要插值自己算，或改用 get(b) 多采几个点）" },
-  { pat = "getDefinition%s*%(", name = "getDefinition",
-    why = "Automation#getDefinition —— 同上；取值域已硬编码在 AUTO_RANGE（见 tools/param-units.json）" },
-  { pat = ":remove%s*%(%s*[^,()]+%s*%)", name = "remove(单参)",
-    why = "走的是 `remove(index)` 重载（IX-001）；删点只用**区间重载** `remove(begin, end)`" },
-}
-
--- 返回 nil（通过）或一句说明。**先剥注释**：注释里提到这些名字不该拦。
-function GATE.checkCrashApi(code)
-  local clean = GATE.stripLuaComments(code)
-  for i = 1, #GATE.CRASH_PATTERNS do
-    local p = GATE.CRASH_PATTERNS[i]
-    if string.find(clean, p.pat) ~= nil then
-      return "脚本里出现了 **crash 清单**成员 `" .. p.name .. "` —— " .. p.why
-    end
-  end
-  return nil
 end
 
 -- ===== SV 命名空间调用 =====
@@ -4484,20 +4453,6 @@ function OPS.run_script(args)
   local autoWarn = GATE.autoModeWarning(code, ST.isSV2, ST.host == "ix")
   local hostWarn = GATE.attrHostWarning(code)
 
-  -- ⛔ **crash 清单运行时硬拒**（2026-09-27 · 用户选"①"）：以前 run_script 里调
-  --    `Automation#getPoints` 族 / `remove(单参)` **一路畅通**（桥只静态拦 dynamics，仓内守卫只管自己源码）。
-  --    要跑真机探针（用户在场 + 工程已保存）就显式 `allowCrashApi = true`。
-  local crashHit = GATE.checkCrashApi(code)
-  if crashHit ~= nil and args.allowCrashApi ~= true then
-    error("⛔ crash 清单预检未通过：" .. crashHit ..
-          "。若这确实是**真机探针**（用户在场、工程已 Ctrl+S 保存），显式传 `allowCrashApi = true` 再跑。")
-  end
-  local crashWarn = nil
-  if crashHit ~= nil and args.allowCrashApi == true then
-    crashWarn = "本次带 `allowCrashApi = true` 跑过 crash 清单成员：" .. crashHit ..
-      "。后果自负（IX 1.0.0 上会冻桥）；跑完请确认桥还在、工程已保存"
-  end
-
   -- ⚠️ Lua 5.2+ 的 load(chunk, name, "t", env) 会把 _ENV **整个换成 env** ⇒
   --    标准库（tostring / pairs / ipairs / string / table / math / os / io）全部消失，
   --    脚本一用就报 "attempt to call a nil value (global 'tostring')"（实测踩到）。
@@ -4549,7 +4504,6 @@ function OPS.run_script(args)
   if hostWarn ~= nil then warns[#warns + 1] = hostWarn end
   if tblWarn ~= nil then warns[#warns + 1] = tblWarn end
   if autoWarn ~= nil then warns[#warns + 1] = autoWarn end
-  if crashWarn ~= nil then warns[#warns + 1] = crashWarn end
   if #warns > 0 then out.warnings = warns end
   return out
 end

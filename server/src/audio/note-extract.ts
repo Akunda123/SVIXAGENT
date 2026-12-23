@@ -14,7 +14,7 @@
  *   输出 probabilities [N,360]。频率网格（torchcrepe）：fmin=32.7, fmax=2093, bins=360。
  */
 
-import { accessSync, constants as fsConstants, readFileSync } from "node:fs";
+import { accessSync, existsSync, constants as fsConstants, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as ort from "onnxruntime-node";
 
@@ -36,6 +36,12 @@ function modelPath(): string {
   const m = (process.env.AKDAGENT_CREPE_MODEL || "small").toLowerCase();
   const allowed = ["tiny", "small", "medium", "large", "full"];
   const name = allowed.includes(m) ? m : "small";
+  return crepePath(name);
+}
+
+function crepePath(name: string): string {
+  const opt = process.env.AKDAGENT_OPTIONAL_MODELS_DIR;
+  if (opt) { const p = resolve(opt, "crepe", `${name}.onnx`); if (existsSync(p)) return p; }
   return resolve(process.cwd(), "models", "crepe", `${name}.onnx`);
 }
 
@@ -111,7 +117,7 @@ export async function extractNotes(
   if (opts.model) {
     const allowed = ["tiny", "small", "medium", "large", "full"];
     const name = allowed.includes(opts.model.toLowerCase()) ? opts.model.toLowerCase() : "small";
-    mp = resolve(process.cwd(), "models", "crepe", `${name}.onnx`);
+    mp = crepePath(name);
   }
   const session = await ort.InferenceSession.create(mp, {
     executionProviders: ["cpu"],

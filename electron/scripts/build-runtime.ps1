@@ -26,7 +26,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\build-runtime.ps1 -Registry
 param(
     [string]$FromPrefix = (Join-Path $env:LOCALAPPDATA 'dsh-rc2'),
-    [string]$Version = '0.1.5-rc.2',
+    [string]$Version = '0.3.0-rc.2',
     [switch]$Registry,
     [switch]$Prune,
     [switch]$SkipSmoke,
@@ -125,11 +125,20 @@ if (Test-Path $skillsSrc) {
 }
 
 # 2d) bundled node (same major as the tree was installed against).
+# 2026-12-16: @deepseek-ai/dsh@0.3.0-rc.2 engines require node ^24.22.3 || >=26.13.1.
+# Prefer the node staged by tools/stage-node-runtime.cjs (dsh-runtime/node-runtimes,
+# or the active dsh-runtime/node/node.exe) over the system node (which may be older).
 New-Item -ItemType Directory -Path $nodeDir -Force | Out-Null
-$srcNode = Join-Path $env:ProgramFiles 'nodejs\node.exe'
-if (-not (Test-Path $srcNode)) { throw "system node.exe not found: $srcNode" }
+$nodeCandidates = @(
+    (Join-Path $runtimeRoot 'node-runtimes\win32-x64\node.exe'),
+    (Join-Path $nodeDir 'node.exe'),
+    (Join-Path $env:ProgramFiles 'nodejs\node.exe')
+)
+$srcNode = $null
+foreach ($c in $nodeCandidates) { if (Test-Path $c) { $srcNode = $c; break } }
+if (-not $srcNode) { throw "no node.exe found (stage one with tools/stage-node-runtime.cjs)" }
 Copy-Item $srcNode (Join-Path $nodeDir 'node.exe') -Force
-Write-Host "node.exe copied -> $nodeDir\node.exe"
+Write-Host "node.exe copied from $srcNode -> $nodeDir\node.exe"
 
 # 3) boot smoke test. `dsh --version` is NOT enough: it never boots the profile, so
 #    a missing runtime dependency goes unnoticed until the app dies at startup.

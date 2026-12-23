@@ -24,7 +24,7 @@ const OPT = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : nu
 const FLAG = (n) => argv.includes(n);
 
 const REDACT_TO = OPT('--redact-to');
-const SKIP_DIRS = new Set(['node_modules', 'legacy', 'release', 'dist', '.git', '.vscode']);
+const SKIP_DIRS = new Set(['node_modules', 'legacy', 'release', 'dist', '.git', '.vscode', 'acep-exe']); // acep-exe：别的项目的单文件 exe（3×90MB），不随包
 const SKIP_NAME = /^_bak-|\.bak$|\.bak\./;
 
 if (FLAG('--help') || FLAG('-h')) {

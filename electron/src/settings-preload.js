@@ -79,6 +79,8 @@ contextBridge.exposeInMainWorld('svsettings', {
   /** 用系统浏览器打开外部链接（主进程只放行 http(s)；设置页的「反馈 / 联系」用） */
   openExternal: (url) => ipcRenderer.send('akdagent-open-external', url),
   getVersion: () => ipcRenderer.invoke('akdagent-get-version'),
+  /** 🎉 彩蛋：打开年度总结页（2026-12-15 加；关于页版本号连点 5 下触发） */
+  openYearSummary: () => ipcRenderer.send('akdagent-open-year-summary'),
 
   /* 悬浮球：状态查询 + 变更推送 + 位置复位
    * （按钮文案必须由主进程回读的真实状态驱动，不能靠页面自己猜） */
@@ -159,4 +161,19 @@ contextBridge.exposeInMainWorld('svsettings', {
   authBegin: (key, method) => ipcRenderer.invoke('akdagent-auth-begin', key, method),
   authAnswer: (promptId, value) => ipcRenderer.invoke('akdagent-auth-answer', promptId, value),
   authCancel: () => ipcRenderer.invoke('akdagent-auth-cancel'),
+
+  /* 🖥️ CUA（Computer Use，2026-12-16）—— 宿主 settings 命名空间 `ui-cua` + cuaAccess 远程。
+   *   cuaGet() → { ok, value:{enabled,blockSystemInput,blockPreview,blockAnimations}, writable, revision, applies, apps:{allowed,blocked,persistentAvailable} }
+   *   cuaSet(field, boolean) → 同 cuaGet 的形状（写后已重读）
+   *   cuaRevoke(id) → { ok, apps }（撤销「始终允许」） */
+  cuaGet: () => ipcRenderer.invoke('akdagent-cua-get'),
+  cuaSet: (field, value) => ipcRenderer.invoke('akdagent-cua-set', field, value),
+  cuaRevoke: (id) => ipcRenderer.invoke('akdagent-cua-revoke', id),
+
+  /* 🆕 2026-12-17 · VST 管理（SV / IX / ACE 各家的 VST3 搜索目录 + 扫描清单；存 akdagent.yaml 的 vst 段） */
+  vstGet: () => ipcRenderer.invoke('akdagent-vst-get'),
+  vstAddDir: (target, dir) => ipcRenderer.invoke('akdagent-vst-add-dir', target, dir),
+  vstRemoveDir: (target, dir) => ipcRenderer.invoke('akdagent-vst-remove-dir', target, dir),
+  vstScan: (target) => ipcRenderer.invoke('akdagent-vst-scan', target),
+    launchSvdaw: () => ipcRenderer.invoke('akdagent-launch-svdaw'),
 })

@@ -73,6 +73,25 @@
 > 语音输入首次启用需要**授予麦克风权限**；未签名的包有时会被系统反复问 —— 在「系统设置 → 隐私与安全性 → 麦克风」里勾上 AKDAgent 即可。
 
 
+### 1.2.1 作为 DSH 插件安装（不用 Electron 客户端）
+
+除安装包之外，本项目还提供 **DSH 原生插件** `@akdagent/dsh-plugin`（`dsh-plugin/akdagent/`）：
+把同一套 MCP server 运行时（55 个工具）、技能（18 个）与 SV 桥脚本部署工具打成一个可 `dsh plugin add` 的包。
+不需要 Electron 悬浮球，装进任意 DSH profile 即可用 `mcp__sv__*` 工具。
+
+```bash
+# 构建时自动出包：`cd electron && npm run dist`（或 dist:msi / dist:mac / mac 的 build-mac.sh / CI）
+#   会在 exe 或 dmg 旁边顺手产出 AKDAgent-dsh-plugin-<版本>-<arch>.tgz（可复用脚本 tools/pack-dsh-plugin.cjs）
+#   `cd server && npm run build` 会以 --refresh 刷新插件里的 server/dist，技能与桥脚本
+dsh plugin --profile web add <仓库>/electron/release/AKDAgent-dsh-plugin-1.2.0-x64.tgz
+# 或者从插件目录装（需先 node tools/build-dsh-plugin.cjs 全量组装）
+dsh plugin --profile web add <本仓库>/dsh-plugin/akdagent
+# 重启 DSH 两次：第一次 host 插件写 MCP 条目，第二次才加载 mcp__sv__* 工具
+# 对话里让 agent 调 akdagent_bridge_install 部署桥脚本，再到 SV/IX 里「脚本 → 重新检查脚本 → AKDAgentBridge → Start」
+```
+
+详见 `dsh-plugin/akdagent/README.md`。
+
 ### 1.3 配 API 密钥（模型提供方）
 
 **设置 → 模型**：选一个提供方，填它的 **API 密钥**即可用它的模型。

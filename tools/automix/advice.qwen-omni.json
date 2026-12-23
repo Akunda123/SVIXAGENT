@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-19T05:51:04.229Z",
+  "provider": "bailian/qwen3.8-omni-flash",
+  "model": "qwen3.8-omni-flash",
+  "inputs": [
+    "_clip-bus01-fix.wav (0.5-4.5s)",
+    "_clip-bus02-fix.wav (0.5-4.5s)"
+  ],
+  "content": "{\n  \"issues\": [\n    \"音量平衡不合理：轨2和声比轨1主唱更响，主唱不够突出\",\n    \"有低频/低中频浑浊：轨2下方能量偏多，叠加后发浑\"\n  ],\n  \"moves\": [\n    {\n      \"track\": \"轨2\",\n      \"action\": \"降低音量\",\n      \"amount\": \"-4 dB\"\n    },\n    {\n      \"track\": \"轨1\",\n      \"action\": \"轻微提升音量\",\n      \"amount\": \"+1 dB\"\n    },\n    {\n      \"track\": \"轨2\",\n      \"action\": \"高通并削减低中频\",\n      \"amount\": \"HPF 90 Hz；250 Hz 附近 -2 dB\"\n    }\n  ]\n}"
+}

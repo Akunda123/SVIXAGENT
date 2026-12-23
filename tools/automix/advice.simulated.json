@@ -1,0 +1,21 @@
+{
+  "source": "simulated — 这是 audio_analyze（Astra 那种带音频的 LLM）该给的输出；本机没 key，先由我们按 measure 的实测事实写出来当替身",
+  "heard": [
+    "svdaw-bus-01.wav（轨1 · 主唱）：13.95s，RMS −33.8 dBFS，峰 −9.18 dBFS，crest 24.6 dB，150–500Hz 占 55.8%，2–5k 占 4.0%",
+    "svdaw-bus-02.wav（轨2 · 和声/二声部）：RMS −35.51 dBFS，峰 −11.62，crest 23.9，500–2k 占 84.4%",
+    "其余 14 个 bus 静音（−inf）",
+    "总线 capture：峰 −7.63，RMS −31.55"
+  ],
+  "issues": [
+    "主唱只比二声部高 1.7 dB（目标 +4 dB）→ 主唱不够靠前",
+    "主唱 150–500Hz 占 55.8% → 偏闷/浑浊（目标 ≤45%）；可在 250–400Hz 略减",
+    "主唱 crest 24.6 dB → 动态太大（稀疏 vocal），单靠 gain 无法同时满足 RMS −18 与 peak −1 → 需要压缩/限幅（VST 阶段）",
+    "整体电平偏低：总线 RMS −31.55，离 −18 还差 ~13 dB"
+  ],
+  "moves": [
+    { "track": "svdaw-bus-01.wav", "action": "gain", "amountDb": 3.18, "why": "主唱峰从 −9.18 抬到 −6 dBFS" },
+    { "track": "svdaw-bus-02.wav", "action": "gain", "amountDb": 0.89, "why": "让主唱 RMS 领先二声部 4 dB" },
+    { "track": "svdaw-bus-01.wav", "action": "eq", "band": "250–400 Hz", "amountDb": -2.5, "stage": "VST（未接）", "why": "主唱 low band 占 55.8% 偏浑浊" },
+    { "track": "svdaw-bus-01.wav", "action": "compressor", "ratio": "2:1", "thresholdDb": -24, "stage": "VST（未接）", "why": "crest 24.6 dB 过大" }
+  ]
+}

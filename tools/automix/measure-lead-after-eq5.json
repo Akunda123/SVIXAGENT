@@ -1,0 +1,14 @@
+{
+ "file": "svdaw-capture.wav (solo lead, EQ -5dB)",
+ "peakDb": -3.55,
+ "activeRmsDb": -21.7,
+ "bands": {
+  "sub": 0.1,
+  "low": 36,
+  "mid": 56.4,
+  "presence": 6.5,
+  "sibilance": 0.6,
+  "air": 0.3
+ },
+ "source": "measure at 13:43 solo-lead run (--track-gain \"0=3.08,1=-100\" --master-gain 4.26 --track-eq \"0:300:-5:1.0\")"
+}

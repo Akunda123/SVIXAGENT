@@ -192,6 +192,7 @@
   ::-webkit-scrollbar-thumb { background: rgb(96,96,96); border-radius: 4px; }
   ::-webkit-scrollbar-thumb:hover,
   ::-webkit-scrollbar-thumb:active { background: rgb(125,125,125); }
+
 </style>
 </head>
 <body>
@@ -204,7 +205,9 @@
   <div class="brand">AKDAgent</div>
   <div class="nav-item" data-page="model" data-i18n="settings.nav.model">模型设置</div>
   <div class="nav-item" data-page="conv" data-i18n="settings.nav.conv">对话设置</div>
+  <div class="nav-item" data-page="cua" data-i18n="settings.nav.cua">电脑使用</div>
   <div class="nav-item" data-page="sv" data-i18n="settings.nav.sv">SV 集成</div>
+  <div class="nav-item" data-page="vst" data-i18n="settings.nav.vst">VST 管理</div>
   <div class="nav-item" data-page="status" data-i18n="settings.nav.status">状态</div>
   <div class="nav-item" data-page="about" data-i18n="settings.nav.about">关于</div>
   <div class="spacer"></div>
@@ -263,14 +266,14 @@
         </div>
         <div class="frow">
           <span class="flabel" data-i18n="settings.model.custom.api">API 协议（自定义必填）</span>
-          <!-- ⛔ 必须是**闭集选择**（2026-10-08）：宿主 schema 是
-               `api: z.union(["openai-completions","openai-responses","anthropic-messages"])`
-               （`dsh-llm-pi-ai/lib/index.js:986`，`supportedProtocols()` 实测就这三个）
+          <!-- ⛔ 必须是**闭集选择**（2026-10-08）：宿主 schema 是 `z.union(supportedProtocols())`
+               （`dsh-llm-pi-ai/lib/index.js`）。🆕 2026-12-17（dsh 0.3.0）：四个 ——
+               openai-completions / openai-responses / anthropic-messages / **google-generative-ai**
                ⇒ 自由文本框打错一个字，**整个 llm-pi-ai 的配置校验失败**（连订阅登录的路由一起挂）。
                选项由 JS 从 PI_API_PROTOCOLS 铺（页内只有一处真值表）。 -->
           <select id="custom-api"></select>
         </div>
-        <div class="hint" data-i18n="settings.model.custom.apiHint">三选一：openai-completions（OpenAI 兼容）/ openai-responses / anthropic-messages</div>
+        <div class="hint" data-i18n="settings.model.custom.apiHint">四选一：openai-completions（OpenAI 兼容）/ openai-responses / anthropic-messages / google-generative-ai</div>
         <div class="frow">
           <span class="flabel" data-i18n="settings.model.custom.baseUrl">Base URL（自定义必填）</span>
           <input type="text" id="custom-baseurl" placeholder="https://api.example.com/v1">
@@ -365,6 +368,54 @@
       </div>
       <div id="stt-model-list" style="margin-top:6px"></div>
       <div class="save-tip" id="stt-tip"></div>
+    </section>
+  </div>
+
+  <!-- 电脑使用（CUA）· 2026-12-16：DSH 0.3.0 内置 Computer Use。
+       读写宿主 settings 命名空间 `ui-cua`（settings/describe · settings/update）+ cuaAccess 远程。
+       DSH 自带的 Computer use 设置页在 DSH Web UI 里，本客户端看不到 ⇒ 这里做同等的最小集。 -->
+  <div class="page" id="page-cua">
+    <h1 data-i18n="settings.cua.title">电脑使用（CUA）</h1>
+    <div class="sub" data-i18n="settings.cua.sub">让 AI 看屏幕、点鼠标、敲键盘（DSH 内置 Computer Use）。模型要读屏或操作某个应用时，会弹授权卡片让你逐个批准。</div>
+
+    <section>
+      <h2 data-i18n="settings.cua.section.switch">开关</h2>
+      <div class="row">
+        <div>
+          <div class="label" data-i18n="settings.cua.enabled">启用电脑使用</div>
+          <div class="hint" data-i18n="settings.cua.enabledHint">打开后模型才有 cua_run_code 工具；关掉就不再提供（立即生效）</div>
+        </div>
+        <button id="btn-cua-enabled" data-i18n="settings.cua.reading">读取中…</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="label" data-i18n="settings.cua.blockSystemInput">禁止系统级键鼠输入</div>
+          <div class="hint" data-i18n="settings.cua.blockSystemInputHint">开＝模型只能用窗口级后台输入；关＝它可以申请真实键鼠（每次会话询问一次）</div>
+        </div>
+        <button id="btn-cua-system-input" data-i18n="settings.cua.reading">读取中…</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="label" data-i18n="settings.cua.blockPreview">关闭实时预览</div>
+          <div class="hint" data-i18n="settings.cua.blockPreviewHint">操作时不在界面显示窗口截图预览</div>
+        </div>
+        <button id="btn-cua-preview" data-i18n="settings.cua.reading">读取中…</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="label" data-i18n="settings.cua.blockAnimations">关闭操作动画</div>
+          <div class="hint" data-i18n="settings.cua.blockAnimationsHint">不在被操作的窗口上画指针 / 边框动画</div>
+        </div>
+        <button id="btn-cua-animations" data-i18n="settings.cua.reading">读取中…</button>
+      </div>
+      <div class="save-tip" id="cua-tip"></div>
+    </section>
+
+    <section>
+      <h2 data-i18n="settings.cua.section.apps">已保存的应用授权</h2>
+      <div class="hint" data-i18n="settings.cua.appsHint">你在授权卡片上选了「始终允许」的应用。撤销后，下次再操作它会重新询问。</div>
+      <div id="cua-apps-list" style="margin-top:6px"></div>
+      <div class="save-tip" id="cua-apps-tip"></div>
     </section>
   </div>
 
@@ -534,7 +585,37 @@
   </div>
 
   <!-- 状态 -->
-  <div class="page" id="page-status">
+
+  <!-- 🆕 2026-12-19 · VST 管理：按「版本」动态管理 VST3 搜索目录（SV1 / SV2 / Flat / Sharp / IX / ACE …） -->
+  <div class="page" id="page-vst">
+    <h1 data-i18n="settings.vst.title">VST 管理</h1>
+    <div class="sub" data-i18n="settings.vst.sub">VST3 目录（可多个）→ 扫描 → 分类列出：SV / ACE 类 VST、效果器类 VST。</div>
+
+    <div class="add-provider-row" style="display:none;margin-bottom:10px">
+      <input type="text" id="vst-new-name" list="vst-name-suggest" placeholder="版本名，如 SV1 / SV2 / Flat / Sharp" data-i18n-ph="settings.vst.targetNamePh" style="flex:1">
+      <datalist id="vst-name-suggest">
+        <option value="SV1"></option><option value="SV2"></option><option value="Flat"></option><option value="Sharp"></option>
+        <option value="Instrument X"></option><option value="ACE Studio"></option>
+      </datalist>
+      <button id="vst-add-target" data-i18n="settings.vst.addTarget">添加版本</button>
+    </div>
+    <div class="save-tip" id="vst-new-tip"></div>
+    <div id="vst-targets"></div>
+
+    <section style="margin-top:16px">
+      <h2>音频模式</h2>
+      <div class="row">
+        <div>
+          <div class="label">手动启动</div>
+          <div class="hint">启动我们自己的音频模式（加载 SV1 的 VST 插件；会自动恢复上次工程状态）。不是独立 SV 宿主。</div>
+        </div>
+        <button id="vst-launch-svdaw">启动音频模式</button>
+      </div>
+      <div class="save-tip" id="vst-launch-tip"></div>
+    </section>
+  </div>
+
+<div class="page" id="page-status">
     <h1 data-i18n="settings.status.title">状态</h1>
     <div class="sub" data-i18n="settings.status.sub">运行状态与快捷操作</div>
 
@@ -642,13 +723,14 @@
   const I = window.svi18n || { t: (k) => k, apply: () => {}, onChange: () => {}, locale: 'zh-Hans' }
 
   /* ── pi-ai 的 **API 协议真值表**（页面里只有这一处）────────────────────────────
-   * 🆕 2026-10-08：宿主 schema 是**闭集** —— `api: z.union(["openai-completions",
-   *   "openai-responses","anthropic-messages"])`（`dsh-llm-pi-ai/lib/index.js:986`；
-   *   `supportedProtocols()` 实测就这三个）⇒ 所以这两处界面（自定义提供方 / 覆写已有提供方）
+   * 🆕 2026-10-08：宿主 schema 是**闭集** —— `api: z.union(supportedProtocols())`
+   *   （`dsh-llm-pi-ai/lib/index.js`）⇒ 所以这两处界面（自定义提供方 / 覆写已有提供方）
    *   一律**用下拉**，不许自由文本框：打错一个字会让**整个 llm-pi-ai 的配置校验失败**
    *   （不只是这一家 —— 订阅登录那些路由也一起吃挂）。
+   * 🆕 2026-12-17（dsh 0.3.0）：`supportedProtocols()` 变成 4 个 —— 新增 `google-generative-ai`
+   *   （PROTOCOLS 表：openai-completions / openai-responses / anthropic-messages / google-generative-ai）。
    * ⚠️ 别从代码里"推断"这个表；它跟着随包 SDK 走（改 SDK 时这里也要跟着改）。 */
-  const PI_API_PROTOCOLS = ['openai-completions', 'openai-responses', 'anthropic-messages']
+  const PI_API_PROTOCOLS = ['openai-completions', 'openai-responses', 'anthropic-messages', 'google-generative-ai']
   /** 铺一个"闭集"下拉；`noneLabel` 给空值项（'' = 不覆写 / 让宿主用它自己的） */
   function fillSelect(sel, values, selected, noneLabel) {
     if (!sel) return
@@ -677,6 +759,8 @@
     page.classList.add('active')
     if (typeof autoCheckBridgeOnStatusPage === 'function') autoCheckBridgeOnStatusPage(name)
     if (name === 'model' && typeof loadAuthFlows === 'function') loadAuthFlows()   // 订阅登录清单（只读）
+    if (name === 'cua' && typeof loadCua === 'function') loadCua()   // 🖥️ CUA：每次进页重读一次宿主真值
+    if (name === 'vst' && typeof loadVst === 'function') loadVst()
     return true
   }
   document.querySelectorAll('.nav-item').forEach((item) => {
@@ -1298,9 +1382,11 @@
     info.appendChild(name)
     const sub = document.createElement('div')
     sub.className = 'provider-sub'
-    sub.textContent = p.hasKey
-      ? I.t('settings.model.keyConfigured', p.apiKeyEnv)
-      : I.t('settings.model.keyNotConfigured')
+    sub.textContent = p.kind === 'deepseek-account'
+      ? I.t('settings.model.accountHint')
+      : p.hasKey
+        ? I.t('settings.model.keyConfigured', p.apiKeyEnv)
+        : I.t('settings.model.keyNotConfigured')
     info.appendChild(sub)
     /* 🆕 2026-10-05（⑦ 展示侧）：**已存在**的密钥看起来不对时也要说一句（以前只在保存那一刻提示）
      *   —— 只显示后端给的提示文本，界面拿不到密钥值。 */
@@ -1354,7 +1440,8 @@
       /* 🆕 2026-09-25（用户选 B）：**两种 kind 都能增删模型** ——
        *   deepseek ⇒ 写 `llm-deepseek.models`（那本来就是它的模型表）
        *   pi-ai    ⇒ 写 `llm-pi-ai.providers.<route>.models` = **覆写**提供方内建目录（空 = 删键回内建） */
-      const canEdit = true
+      /* 🆕 2026-12-17：deepseek-account（0.3.0 新）的模型是账号登录后动态发现的 ⇒ 不能在本地增删 */
+      const canEdit = p.kind !== 'deepseek-account'
       const isPiAi = p.kind === 'pi-ai'
       let selectedModel = p.defaultModel || (p.models[0] && p.models[0].id) || ''
       if (p.models.length > 0) {
@@ -1421,7 +1508,9 @@
         empty.className = 'key-hint'
         empty.textContent = p.kind === 'deepseek'
           ? I.t('settings.model.emptyHintBuiltin')
-          : I.t('settings.model.emptyHintPiAi')
+          : p.kind === 'deepseek-account'
+            ? I.t('settings.model.emptyHintAccount')
+            : I.t('settings.model.emptyHintPiAi')
         body.appendChild(empty)
         /* 🆕 2026-10-05（用户裁「4 做」）：把**宿主真实目录**列出来（以前只给一句提示、要用户手打 id）。
          *   点了就把 `selectedModel` 设为该 id（保存时由 setDefaultProvider 写进 agent-default-model）。
@@ -1532,23 +1621,27 @@
         body.appendChild(box)
       }
 
-      // API 密钥
-      const keyRow = document.createElement('div')
-      keyRow.className = 'key-row'
-      const keyInput = document.createElement('input')
-      keyInput.type = 'password'
-      keyInput.className = 'key-input'
-      keyInput.placeholder = p.apiKeyEnv
-        ? I.t('settings.model.fillKeyPlaceholder', p.apiKeyEnv)
-        : I.t('settings.model.apiKeyPlaceholder')
-      keyInput.value = p.hasKey ? '********' : ''
-      keyRow.appendChild(keyInput)
-      body.appendChild(keyRow)
-      /* 🆕 2026-10-05（用户裁「7 做」）：密钥形状的**非阻塞**提示行（保存后由后端 `warn` 填） */
-      const keyWarnEl = document.createElement('div')
-      keyWarnEl.className = 'key-hint key-warn'
-      keyWarnEl.style.display = 'none'
-      body.appendChild(keyWarnEl)
+      // API 密钥（🆕 2026-12-17：deepseek-account 没有 API 密钥 —— 走账号登录，整段跳过）
+      let keyInput = null
+      let keyWarnEl = null
+      if (p.kind !== 'deepseek-account') {
+        const keyRow = document.createElement('div')
+        keyRow.className = 'key-row'
+        keyInput = document.createElement('input')
+        keyInput.type = 'password'
+        keyInput.className = 'key-input'
+        keyInput.placeholder = p.apiKeyEnv
+          ? I.t('settings.model.fillKeyPlaceholder', p.apiKeyEnv)
+          : I.t('settings.model.apiKeyPlaceholder')
+        keyInput.value = p.hasKey ? '********' : ''
+        keyRow.appendChild(keyInput)
+        body.appendChild(keyRow)
+        /* 🆕 2026-10-05（用户裁「7 做」）：密钥形状的**非阻塞**提示行（保存后由后端 `warn` 填） */
+        keyWarnEl = document.createElement('div')
+        keyWarnEl.className = 'key-hint key-warn'
+        keyWarnEl.style.display = 'none'
+        body.appendChild(keyWarnEl)
+      }
 
       // 操作
       const actions = document.createElement('div')
@@ -1557,8 +1650,8 @@
       saveBtn.className = 'primary'
       saveBtn.textContent = I.t('settings.common.save')
       saveBtn.addEventListener('click', async () => {
-        // 密钥：填了新值才更新；保留 **** 表示不改
-        const v = keyInput.value.trim()
+        // 密钥：填了新值才更新；保留 **** 表示不改（deepseek-account 没有 keyInput ⇒ 跳过）
+        const v = keyInput ? keyInput.value.trim() : ''
         if (v && v !== '********') {
           /* ⚠️ 后端可能**拒绝**这次写入（凭据名不合法 / 落盘失败）—— 以前这里不看返回值，
            * 用户会以为"明明配好了"（2026-09-27 事故的观感就来自这类哑失败）。照下面 pi-ai 那段的写法。 */
@@ -1609,7 +1702,9 @@
       tip.className = 'save-tip'
       tip.textContent = p.kind === 'pi-ai'
         ? I.t('settings.model.tipPiAi')
-        : I.t('settings.model.tipDeepseek')
+        : p.kind === 'deepseek-account'
+          ? I.t('settings.model.tipAccount')
+          : I.t('settings.model.tipDeepseek')
       body.appendChild(tip)
 
       card.appendChild(body)
@@ -1627,7 +1722,10 @@
       chip.className = 'preset-chip'
       chip.textContent = route
       chip.addEventListener('click', async () => {
-        const keyEnv = route.toUpperCase() + '_API_KEY'
+        /* 🆕 2026-12-17：44 个 builtin 里很多 route 带 `-`（github-copilot / amazon-bedrock …）——
+       *   `route.toUpperCase()+'_API_KEY'` 会生出 GITHUB-COPILOT_API_KEY 这种**非法凭据名**
+       *   （宿主只认 /^[A-Za-z_][A-Za-z0-9_]*$/）⇒ 用同一个 deriveKeyEnv（清洗成 GITHUB_COPILOT_API_KEY）。 */
+      const keyEnv = deriveKeyEnv(route) || (route.toUpperCase() + '_API_KEY')
         const r = await window.svsettings.addPiProvider(route, {
           displayName: route,
           apiKeyEnv: keyEnv,
@@ -1829,6 +1927,22 @@
   window.svsettings.getVersion().then((v) => {
     if (v) { $('ver').textContent = 'v' + v; $('ver-val').textContent = v }
   })
+  /* 🎉 彩蛋（2026-12-15）：关于页「版本」号连点 5 下（间隔 < 2.5 秒）→ 打开 2026 年度总结页 */
+  ;(() => {
+    const el = $('ver-val')
+    if (!el) return
+    let n = 0, last = 0
+    el.addEventListener('click', () => {
+      const now = Date.now()
+      if (now - last > 2500) n = 0
+      last = now
+      n += 1
+      if (n >= 5) {
+        n = 0
+        try { window.svsettings.openYearSummary() } catch (_) { /* 彩蛋失败不许把设置页弄炸 */ }
+      }
+    })
+  })()
   loadProviders()
   // 对话设置：语言 + 推理等级（可编辑，写 settings.yaml）
   window.svsettings.getProviders().then((d) => {
@@ -2507,7 +2621,217 @@
   loadFlatStatus()
   window.svsettings.requestStatus()
 
-  /* ── 界面语言：先把 [data-i18n] 刷成当前语种，再注册切语种回调 ──
+  /* ── 🖥️ 电脑使用（CUA）设置（2026-12-16）──────────────────────────────────────
+   * 主进程 IPC 读写宿主 settings 命名空间 `ui-cua`（settings/describe · settings/update）
+   * 与 cuaAccess 远程（applications / revoke）。按钮文案以**回读到的真实值**为准（同悬浮球那两个按钮）。
+   * 值为真的按钮 = 该开关「开」：enabled（启用）/ blockSystemInput（禁止系统键鼠）/ blockPreview / blockAnimations。 */
+  const cuaState = { value: null, writable: true, apps: null, loaded: false }
+  const CUA_BUTTONS = [
+    ['enabled', 'btn-cua-enabled'],
+    ['blockSystemInput', 'btn-cua-system-input'],
+    ['blockPreview', 'btn-cua-preview'],
+    ['blockAnimations', 'btn-cua-animations'],
+  ]
+  function cuaTip(msg) { const el = $('cua-tip'); if (el) el.textContent = msg || '' }
+  function renderCua() {
+    if (!window.svsettings || !window.svsettings.cuaGet) return
+    if (!cuaState.loaded) return
+    for (const [field, id] of CUA_BUTTONS) {
+      const b = $(id); if (!b) continue
+      const on = !!(cuaState.value && cuaState.value[field])
+      b.textContent = I.t(on ? 'settings.cua.on' : 'settings.cua.off')
+      b.classList.toggle('primary', on)
+      b.disabled = !cuaState.writable
+    }
+    const list = $('cua-apps-list')
+    if (list) {
+      list.innerHTML = ''
+      const apps = (cuaState.apps && cuaState.apps.allowed) || []
+      if (!apps.length) {
+        const d = document.createElement('div'); d.className = 'hint'; d.textContent = I.t('settings.cua.appsNone'); list.appendChild(d)
+      }
+      for (const app of apps) {
+        const row = document.createElement('div'); row.className = 'row'
+        const left = document.createElement('div')
+        const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = app.name || app.id
+        const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = app.executablePath || ''
+        left.appendChild(lab); left.appendChild(hint)
+        const btn = document.createElement('button'); btn.textContent = I.t('settings.cua.revoke')
+        btn.addEventListener('click', async () => {
+          btn.disabled = true
+          const r = await window.svsettings.cuaRevoke(app.id)
+          if (r && r.ok) { cuaState.apps = r.apps || cuaState.apps; $('cua-apps-tip').textContent = I.t('settings.cua.revoked', app.name || app.id); renderCua() }
+          else { $('cua-apps-tip').textContent = I.t('settings.cua.revokeFailed', (r && r.error) || ''); btn.disabled = false }
+        })
+        row.appendChild(left); row.appendChild(btn); list.appendChild(row)
+      }
+    }
+  }
+  async function loadCua() {
+    if (!window.svsettings || !window.svsettings.cuaGet) return
+    const r = await window.svsettings.cuaGet()
+    cuaState.loaded = true
+    if (r && r.ok) { cuaState.value = r.value || {}; cuaState.writable = r.writable !== false; cuaState.apps = r.apps || null; cuaTip('') }
+    else { cuaState.value = null; cuaState.writable = false; cuaTip(I.t('settings.cua.unavailable', (r && r.error) || '')) }
+    renderCua()
+  }
+  for (const [field, id] of CUA_BUTTONS) {
+    const b = $(id); if (!b) continue
+    b.addEventListener('click', async () => {
+      if (!cuaState.loaded) return
+      const cur = !!(cuaState.value && cuaState.value[field])
+      b.disabled = true
+      const r = await window.svsettings.cuaSet(field, !cur)
+      if (r && r.ok) { cuaState.value = r.value || cuaState.value; cuaState.writable = r.writable !== false; cuaTip('') }
+      else cuaTip(I.t('settings.cua.setFailed', (r && r.error) || ''))
+      renderCua()
+    })
+  }
+  loadCua()
+
+
+    /* ── 🆕 2026-12-19 · VST 管理（按「版本」动态列：vst.targets = [{id,name,dirs}]）───────── */
+  const vstState = { targets: [], scanned: {}, defaultDir: '' }
+  function vstEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = String(text); return e }
+  function vstTip(id, msg) { const el = document.querySelector('[data-vst-tip="' + id + '"]'); if (el) el.textContent = msg || '' }
+  function vstFmtBytes(n) {
+    const v = Number(n) || 0
+    if (v >= 1048576) return (v / 1048576).toFixed(1) + ' MB'
+    if (v >= 1024) return Math.round(v / 1024) + ' KB'
+    return v + ' B'
+  }
+
+  function renderVstTargets() {
+    const box = $('vst-targets'); if (!box) return
+    box.innerHTML = ''
+    if (!vstState.targets.length) { box.appendChild(vstEl('div', 'hint', I.t('settings.vst.noTargets'))); return }
+    for (const t of vstState.targets) {
+      const sec = vstEl('section')
+      const h2 = vstEl('h2', null, t.name + '  ')
+      const delB = vstEl('button', null, I.t('settings.vst.removeTarget'))
+      delB.style.cssText = 'font-size:11px;padding:2px 8px;margin-left:6px'
+      delB.addEventListener('click', async () => {
+        const r = await window.svsettings.vstRemoveTarget(t.id)
+        if (r && r.ok) { vstState.targets = r.targets || []; delete vstState.scanned[t.id]; renderVstTargets() }
+      })
+      h2.appendChild(delB); sec.appendChild(h2)
+
+      const dirsEl = vstEl('div')
+      if (!t.dirs.length) dirsEl.appendChild(vstEl('div', 'hint', I.t('settings.vst.noDirs')))
+      for (const dir of t.dirs) {
+        const row = vstEl('div', 'row')
+        row.appendChild(vstEl('div', 'hint', dir))
+        const b = vstEl('button', null, I.t('settings.vst.removeDir'))
+        b.addEventListener('click', async () => {
+          const r = await window.svsettings.vstRemoveDir(t.id, dir)
+          if (r && r.ok) { t.dirs = r.dirs; vstState.scanned[t.id] = null; vstTip(t.id, I.t('settings.vst.dirRemoved')); renderVstTargets() }
+        })
+        row.appendChild(b); dirsEl.appendChild(row)
+      }
+      sec.appendChild(dirsEl)
+
+      const addRow = vstEl('div', 'add-provider-row'); addRow.style.marginTop = '10px'
+      const inp = vstEl('input'); inp.type = 'text'; inp.placeholder = I.t('settings.vst.dirPh'); inp.style.flex = '1'
+      const addB = vstEl('button', null, I.t('settings.common.add'))
+      addB.addEventListener('click', async () => {
+        const dir = (inp.value || '').trim(); if (!dir) return
+        const r = await window.svsettings.vstAddDir(t.id, dir)
+        if (r && r.ok) { t.dirs = r.dirs; vstState.scanned[t.id] = null; vstTip(t.id, r.already ? I.t('settings.vst.dirExists') : I.t('settings.vst.dirAdded')); renderVstTargets() }
+        else vstTip(t.id, (r && r.error) || I.t('settings.common.addFailed'))
+      })
+      const brB = vstEl('button', null, I.t('settings.vst.browse'))
+      brB.addEventListener('click', async () => { const r = await window.svsettings.pickDirectory({ purpose: 'vst3' }); if (r && r.ok) { inp.value = r.path; addB.click() } })
+      const dfB = vstEl('button', null, I.t('settings.vst.defaultDir'))
+      dfB.addEventListener('click', async () => {
+        if (!vstState.defaultDir) return
+        const r = await window.svsettings.vstAddDir(t.id, vstState.defaultDir)
+        if (r && r.ok) { t.dirs = r.dirs; vstTip(t.id, r.already ? I.t('settings.vst.dirExists') : I.t('settings.vst.dirAdded')); renderVstTargets() }
+        else vstTip(t.id, (r && r.error) || '')
+      })
+      const scB = vstEl('button', null, I.t('settings.vst.scan'))
+      scB.addEventListener('click', async () => {
+        scB.disabled = true; vstTip(t.id, I.t('settings.vst.scanning'))
+        const r = await window.svsettings.vstScan(t.id)
+        scB.disabled = false
+        if (!r || !r.ok) { vstTip(t.id, (r && r.error) || ''); return }
+        vstState.scanned[t.id] = r.plugins || []
+        vstTip(t.id, I.t('settings.vst.scanDone', (r.plugins || []).length))
+        renderVstTargets()
+      })
+      for (const el2 of [inp, addB, brB, dfB, scB]) addRow.appendChild(el2)
+      sec.appendChild(addRow)
+
+      const tip = vstEl('div', 'save-tip'); tip.setAttribute('data-vst-tip', t.id); sec.appendChild(tip)
+
+      const listEl = vstEl('div'); sec.appendChild(listEl)
+      const plugins = vstState.scanned[t.id]
+      if (plugins) {
+        if (!plugins.length) listEl.appendChild(vstEl('div', 'hint', I.t('settings.vst.noPlugins')))
+        else {
+          const svA = [], fxA = []; let instrN = 0
+          const nrm = (s) => String(s).toLowerCase().replace(/ara\s*plugin|araplugin|-ara|\bara\b/g, '').replace(/[^a-z0-9]/g, '')
+          const normSet = new Set(plugins.filter((p) => !/ara/i.test(p.name)).map((p) => nrm(p.name)))
+          for (const p of plugins) {
+            const n = String(p.name).toLowerCase()
+            if (/kontakt|komplete kontrol|^vital$|fabfilter one|fabfilter twin 2|vocaloid vsti/.test(n)) { instrN++; continue }
+            if (/ara/i.test(n) && normSet.has(nrm(p.name))) continue
+            if (p.kind === 'sv' || p.kind === 'ix' || p.kind === 'ace' || /synthesizer v|synthv|ace bridge|instrument x|xstudio|vocaloid|vocoflex|flat/.test(n)) svA.push(p); else fxA.push(p)
+          }
+          const addGrp = (title, arr) => {
+            const h = vstEl('h2', null, title + ' (' + arr.length + ')'); h.style.marginTop = '14px'; listEl.appendChild(h)
+            if (!arr.length) { listEl.appendChild(vstEl('div', 'hint', '（无）')); return }
+            for (const p of arr) {
+              const row = vstEl('div', 'row'); const left = vstEl('div')
+              left.appendChild(vstEl('div', 'label', p.name))
+              left.appendChild(vstEl('div', 'hint', p.path + '  ·  ' + vstFmtBytes(p.sizeBytes) + (p.isDir ? '  ·  dir' : '')))
+              row.appendChild(left); listEl.appendChild(row)
+            }
+          }
+          addGrp('SV / ACE 类 VST', svA)
+          addGrp('效果器类 VST', fxA)
+          if (instrN) listEl.appendChild(vstEl('div', 'hint', '乐器类暂不列出（' + instrN + ' 个）'))
+        }
+      }
+      box.appendChild(sec)
+    }
+  }
+
+  async function loadVst() {
+    if (!window.svsettings || !window.svsettings.vstGet) return
+    const r = await window.svsettings.vstGet()
+    if (r && r.ok) { vstState.targets = r.targets || []; vstState.defaultDir = r.defaultDir || '' }
+    if (r && r.ok && !vstState.targets.length && window.svsettings.vstAddTarget) {
+      // 首次进入：自动建好默认一栏「VST」并带上默认 VST3 目录 → 直接扫描即可
+      try {
+        const a = await window.svsettings.vstAddTarget('VST')
+        if (a && a.ok) {
+          vstState.targets = a.targets || []
+          const t0 = vstState.targets[0]
+          if (t0 && !t0.dirs.length && vstState.defaultDir) {
+            const b = await window.svsettings.vstAddDir(t0.id, vstState.defaultDir)
+            if (b && b.ok) t0.dirs = b.dirs || []
+          }
+        }
+      } catch (e) {}
+    }
+    renderVstTargets()
+  }
+  const vstAddT = $('vst-add-target')
+  if (vstAddT) vstAddT.addEventListener('click', async () => {
+    const inp = $('vst-new-name'); const nm = (inp.value || '').trim(); if (!nm) return
+    const r = await window.svsettings.vstAddTarget(nm)
+    const tip = $('vst-new-tip')
+    if (r && r.ok) { vstState.targets = r.targets || []; inp.value = ''; if (tip) tip.textContent = ''; renderVstTargets() }
+    else if (tip) tip.textContent = (r && r.error) || I.t('settings.common.addFailed')
+  })
+  loadVst()
+  const vstLaunchBtn = $('vst-launch-svdaw')
+  if (vstLaunchBtn) vstLaunchBtn.addEventListener('click', async () => {
+    const tip = $('vst-launch-tip'); if (tip) tip.textContent = '启动中…'
+    try { const r = await window.svsettings.launchSvdaw(); if (tip) tip.textContent = (r && r.ok) ? ('已启动音频模式 pid=' + r.pid) : ('启动失败：' + ((r && r.error) || '')) } catch (e) { if (tip) tip.textContent = '启动失败：' + (e && e.message) }
+  })
+
+/* ── 界面语言：先把 [data-i18n] 刷成当前语种，再注册切语种回调 ──
    * 切语种**不重载窗口**：这里 apply() 静态文案 + 重排所有 JS 生成的动态部分。
    * ⚠️ 每个重渲染各自 try/catch：某个渲染函数抛错（数据没到位等）不能让**后面的一整串**
    *    留在旧语种上——2026-09-13 实测踩过（renderFlatStatus 抛错 ⇒ STT 下拉没跟着切）。 */
@@ -2530,6 +2854,8 @@
     /* 🆕 2026-10-08：推理等级的选项是**动态铺的**（按模型自报的档位）⇒ 没有 data-i18n，
      * `I.apply()` 管不到它，必须自己重排一次；否则切语种后这里留着旧语种的字（实测被 i18n 测试抓到）。 */
     safeRedraw('effort', () => { refreshEffort().catch(() => {}) })
+    safeRedraw('cua', renderCua)
+    safeRedraw('vst', renderVstTargets)
   })
 </script>
 </body>

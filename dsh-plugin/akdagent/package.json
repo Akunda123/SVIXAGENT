@@ -1,0 +1,33 @@
+{
+  "name": "@akdagent/dsh-plugin",
+  "version": "1.2.0",
+  "description": "AKDAgent 的 DSH 插件：把 AKDAgent 的 MCP 工具（Synthesizer V Studio / Instrument X / ACE Studio 的读写、扒谱、音频分析、音高线…）、技能包与内置 MCP server 运行时打包成可直接装进 DeepSeek Harness 的插件",
+  "type": "module",
+  "main": "./lib/index.js",
+  "files": [
+    "lib",
+    "skills",
+    "sv",
+    "vendor",
+    "cordis.patch.yml",
+    "README.md",
+    "NOTICE.md"
+  ],
+  "engines": {
+    "node": ">=20.10"
+  },
+  "dependencies": {
+    "schemastery": "^3.18.0"
+  },
+  "peerDependencies": {},
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT"
+}

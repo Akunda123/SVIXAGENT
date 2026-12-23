@@ -1,7 +1,7 @@
 ---
 name: sv-scripting
 description: Synthesizer V Studio 脚本开发的完整参考，分三部分：api（API 参考，完整类文档）、函数（实用代码模式与官方示例）、流程（脚本类型/调试/最佳实践）
-version: 1.1.0
+version: 1.2.0
 ---
 
 # Synthesizer V Studio 脚本开发
@@ -242,6 +242,37 @@ for (var t = 0; t < proj.getNumTracks(); t++) {
 - `timeAxis.getMeasureMarkAt(measureNum)` → `{ position, positionBlick, numerator, denominator }`（读小节/拍号）
   ⚠️ **参数是「小节号」，1 起**（`addMeasureMark`/`removeMeasureMark` 同口径）；**按 blick 取用 `getMeasureMarkAtBlick(b)`** —— 两者别混。
 - Audio 轨对齐小节：读 `getMeasureMarkAt(1).positionBlick` 得**第 1 小节**起点 blick，再算音频第一拍应落的 blick（`getBlickFromSeconds(第一拍秒)`），`setTimeOffset` 对齐。
+
+## 批量改写音符（量化 / 切分 / 移动）—— 实测铁律（2026-12-15 并入）
+
+- **先拿对象引用再改**：`notes[i] = g:getNote(i)` 全部取完再 `setOnset`；**边改边按索引读会乱序**（setOnset 后 `getNote(i)` 顺序变）。**删除从后往前**（或循环删 index 1），否则索引漂移。
+- **量化网格按宿主 SNAP**：SNAP「1/4 个四分音符（16 分音符）」= **`Q/4` 拍**；别用 `Q/16`。
+- **量化前先看整体偏移**：按 1/8 拍分 8 个桶统计 onset；主桶数量明显高于其他 ⇒ 整体偏移 = 主桶/8 拍 ⇒ 全部先左移再量化（实测 455 音符：桶1=161 ⇒ 左移 `Q/8` ⇒ `Q/4` 量化后 offGrid=0）。分布均匀就别硬平移。
+- **量化后修重叠/小空隙**：`cur.end > next.onset` ⇒ 收到 `next.onset`；`gap < 2 格` 的小空隙也拉满；**≥2 格保留**（乐句换气）。
+- **`pitchDelta` 清理只动跳变段**（⛔ 别 `removeAll()`）：每 0.25 拍采样，相邻差 **>200 cent** 或 **|值|>300** 的位置才清 —— 先 `add(t−0.5, 0)`、`add(t+0.5, 0)` 写 0 端点，**再** `remove((t−0.5)*Q, (t+0.5)*Q)`；`remove(begin,end)` **单独用会插值回填**（值可能更大）。`removeAll()` 只在「确认整组都是转录残留」时用。
+- **每次改动前后 dump**（onset/dur/pitch/词/pitchDelta）→ 改 → 再 dump 对比；**切分/移动后必须重验**（顺序变了词就错位）。
+
+```lua
+local Q = SV.QUARTER
+local grid = Q / 4          -- 按宿主 SNAP 取（1/4 拍）
+local notes = {}
+for i = 1, g:getNumNotes() do notes[i] = g:getNote(i) end  -- 先拿引用！
+table.sort(notes, function(a, b) return a:getOnset() < b:getOnset() end)
+proj:newUndoRecord()
+for i = 1, #notes do
+  local n = notes[i]
+  local qo = math.floor(n:getOnset() / grid + 0.5) * grid
+  local qd = math.max(grid, math.floor(n:getDuration() / grid + 0.5) * grid)
+  n:setOnset(qo); n:setDuration(qd)
+end
+for i = 1, #notes - 1 do                 -- 修重叠/小空隙
+  local cur, nxt = notes[i], notes[i + 1]
+  local gap = nxt:getOnset() - (cur:getOnset() + cur:getDuration())
+  if gap < 0 or (gap > 0 and gap < grid * 2) then
+    cur:setDuration(nxt:getOnset() - cur:getOnset())
+  end
+end
+```
 
 ## 快速速查（常用）
 

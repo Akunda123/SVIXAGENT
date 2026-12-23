@@ -93,7 +93,7 @@ jobs:
           # ⚠️ 2026-10-05 补 `licenses`：1.1.0 新增了 `licenses/acestudio-skills.LICENSE`（ACE 技能随包分发），
           #    而 `electron-builder.yml` 的 extraResources 里有 `../licenses` + `../THIRD-PARTY-NOTICES.md`
           #    —— 整包是**冻住**的 release 资产，不同步就会打成"缺新许可证"的包（或直接因缺文件失败）。
-          for d in electron/src electron/scripts tools sv skills licenses; do
+          for d in electron/src electron/scripts tools sv skills licenses dsh-plugin; do
             if [ -d "$d" ]; then
               # ⚠️ 2026-10-06（复核抓到）：`electron/src/vendor/**` 是**客户端 PDF→PNG 渲染**要的 pdfjs min 构建，
               #    由 `tools/stage-pdfjs.cjs` 落位、被 `.gitignore` 挡住 ⇒ **仓库 checkout 里没有**。
@@ -101,6 +101,9 @@ jobs:
               #    且链条上**没有任何检查会报红**。⇒ 同步 electron/src 时排除 vendor（保留整包里那份）。
               if [ "$d" = "electron/src" ]; then
                 rsync -a --delete --exclude 'vendor/' "$d/" "$T/$d/"
+              elif [ "$d" = "dsh-plugin" ]; then
+                # 组装产物（vendor/skills/sv）不进库；插件包在 mac-build.sh 里按 runtime 重建
+                rsync -a --delete --exclude 'vendor/' --exclude 'skills/' --exclude 'sv/' "$d/" "$T/$d/"
               else
                 rsync -a --delete "$d/" "$T/$d/"
               fi
@@ -228,7 +231,7 @@ jobs:
           D="$RUNNER_TEMP/tree/electron/release"
           echo "== $D =="
           ls -lh "$D" 2>/dev/null || true
-          for f in "$D"/AKDAgent-*.zip "$D"/AKDAgent-*.dmg; do
+          for f in "$D"/AKDAgent-*.zip "$D"/AKDAgent-*.dmg "$D"/AKDAgent-dsh-plugin-*.tgz; do
             [ -f "$f" ] || continue
             shasum -a 256 "$f"
           done
@@ -243,6 +246,7 @@ jobs:
           path: |
             ${{ runner.temp }}/tree/electron/release/AKDAgent-*.zip
             ${{ runner.temp }}/tree/electron/release/AKDAgent-*.dmg
+            ${{ runner.temp }}/tree/electron/release/AKDAgent-dsh-plugin-*.tgz
 
       - name: 上传日志（无论如何）
         if: always()
@@ -262,7 +266,7 @@ jobs:
           set -euo pipefail
           D="$RUNNER_TEMP/tree/electron/release"
           shopt -s nullglob
-          FILES=("$D"/AKDAgent-*.zip "$D"/AKDAgent-*.dmg)
+          FILES=("$D"/AKDAgent-*.zip "$D"/AKDAgent-*.dmg "$D"/AKDAgent-dsh-plugin-*.tgz)
           if [ ${#FILES[@]} -eq 0 ]; then echo "！没有 dmg/zip（dir-only 模式？）⇒ 跳过"; exit 0; fi
           # ⚠️ 变量后面**必须**用 ${}**：macOS bash 3.2 + 非 UTF-8 locale 会把紧跟的中文吞进变量名
           #    （2026-09-26 实测：`${TAG}：` ⇒ `TAG?: unbound variable`；与当初 `${label}：` 同一个坑）

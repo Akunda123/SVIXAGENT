@@ -1,0 +1,56 @@
+{
+  "at": "2026-12-19T06:00:21.921Z",
+  "vst": "FabFilter Pro-Q 3 (Band1 Bell 300Hz -5dB Q1 via --fx-set)",
+  "applied": {
+    "lead": 3,
+    "support": 0.89,
+    "master": 5.8
+  },
+  "measured": {
+    "capPeak": -1.51,
+    "capActiveRms": -18.99,
+    "leadRms": -23.9,
+    "supRms": -27.77,
+    "leadPeak": -6.19,
+    "leadLowAfterEq": 36.8,
+    "crest": 17.71
+  },
+  "checks": [
+    {
+      "name": "master peak ≤ −1",
+      "actual": -1.51,
+      "pass": true
+    },
+    {
+      "name": "master active RMS −18±1.5",
+      "actual": -18.99,
+      "pass": true
+    },
+    {
+      "name": "主唱领先 +4±1",
+      "actual": 3.87,
+      "pass": true
+    },
+    {
+      "name": "主唱峰 ≤ −6",
+      "actual": -6.19,
+      "pass": true
+    },
+    {
+      "name": "主唱 150–500Hz (Pro-Q3 后) ≤45",
+      "actual": 36.8,
+      "pass": true
+    },
+    {
+      "name": "主唱 crest(active) ≤18",
+      "actual": 17.71,
+      "pass": true
+    },
+    {
+      "name": "stereo corr >0",
+      "actual": 1,
+      "pass": true
+    }
+  ],
+  "pass": "7/7"
+}

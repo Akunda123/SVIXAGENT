@@ -48,7 +48,8 @@ const PARAMS = {
   sv_convert_audio: "input, outPath?, maxSeconds?",
   sv_analyze_audio: "input, startSec?, endSec?, bpm?",
   sv_analyze_emotion: "input, startSec?, endSec?",
-  sv_extract_notes: "input",
+  sv_extract_notes: "input?, inputs?, engine?, model?, language?, samplingSteps?, boundaryThreshold?, boundaryRadius?, scoreThreshold?, knownDurationsSec?, onsetThreshold?, frameThreshold?, minimumNoteLengthMs?, minFreq?, maxFreq?, melodiaTrick?, inferOnsets?, voicingThreshold?, startSec?, endSec?, outDir?, outputFormats?, tempo?, pitchFormat?, roundPitch?",
+  sv_game_align_transcriptions: "csvPath, wavDir?, outPath?, overwrite?, model?, language?, samplingSteps?, boundaryThreshold?, boundaryRadius?, scoreThreshold?, useWb?, uvVocab?, uvWordCond?, uvNoteCond?, tol?",
   sv_generate_melody: "key, mood?, bpm?, barCount?, chordProgression?, useArpeggio?, seed?, outPath?",
   sv_generate_harmony: "accompaniment?, direction?, interval?, avoidDissonance?, keyRoot?, groupName?, host?",
   sv_run_script: "code, readonly?, scope?, host?",
@@ -59,7 +60,7 @@ const PARAMS = {
   sv_combine_voice_styles: "sourceVoice, targetVoice, styleNames[], renameAs?",
   sv_style_create: "targetVoice, name, baseOnVoiceStyle?|random, adjust?",
   sv_style_adjust: "targetVoice, styleName, index?, count?, amplitude?",
-  sv_analyze_chord: "input, startSec?, endSec?, maxCandidates?",
+  sv_analyze_chord: "input, engine?, startSec?, endSec?, maxCandidates?",
   sv_write_chords: "input, bpm?, keyRoot?, keyMode?, segBeats?, pattern?, groupName?, trackIndex?, startMeasure?, host?",
   sv_import_musicxml: "input, part?, groupName?, trackIndex?, lyrics?, host?",
 };

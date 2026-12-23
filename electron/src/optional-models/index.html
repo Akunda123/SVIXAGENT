@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AKDAgent · 可选下载</title>
+<!--
+  可选下载页（2026-12-15）—— 类似帮助页的独立窗口。
+  管理**不随安装包**的大模型（GAME medium / large 人声扒谱）；下载到 userData/optional-models/<id>/。
+  preload 是 optional-models-preload.js（window.optionalModels）。
+  目录靠 AKDAGENT_OPTIONAL_MODELS_DIR 传给 MCP server；服务端 game.ts 的 modelDir() 会先看它。
+-->
+<style>
+  :root{
+    --bg:#232325; --panel:#2d2b2e; --panel2:#343235; --border:#3c3a3d;
+    --text:#ffffff; --body:rgba(255,255,255,.88); --muted:rgba(255,255,255,.55);
+    --green:#7eb12e; --red:#e06c6c; --amber:#e2b04a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:var(--bg);color:var(--text);
+    font-family:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;padding:28px 32px 40px}
+  header{max-width:900px;margin:0 auto 18px}
+  h1{font-size:20px;font-weight:600;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:12.5px;line-height:1.6;margin:0}
+  main{max-width:900px;margin:0 auto}
+  .toprow{display:flex;justify-content:flex-end;margin:10px 0 14px}
+  button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--border);
+    border-radius:6px;padding:6px 14px;font-size:12.5px;cursor:pointer;transition:background .12s}
+  button:hover:not(:disabled){background:#403d42}
+  button:disabled{opacity:.45;cursor:default}
+  button.primary{background:var(--green);border-color:var(--green);color:#1c2114;font-weight:600}
+  button.primary:hover:not(:disabled){background:#8fc33a}
+  button.danger{background:transparent;border-color:#5a3c3c;color:var(--red)}
+  button.danger:hover:not(:disabled){background:#3a2c2c}
+  .list{display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+  .card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .name{font-size:15px;font-weight:600}
+  .badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+  .badge.ok{color:var(--green);border-color:rgba(126,177,46,.55);background:rgba(126,177,46,.10)}
+  .badge.dl{color:var(--amber);border-color:rgba(226,176,74,.5);background:rgba(226,176,74,.08)}
+  .desc{color:var(--body);font-size:12.5px;margin:6px 0 4px;line-height:1.6}
+  .meta{color:var(--muted);font-size:11.5px;margin:0 0 10px;line-height:1.7;word-break:break-all}
+  .meta code{font-family:Consolas,"Cascadia Mono",monospace}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .progress{margin-top:12px;display:none}
+  .progress.show{display:block}
+  .bar{height:6px;background:#3a373b;border-radius:999px;overflow:hidden}
+  .bar > i{display:block;height:100%;width:0;background:var(--green);transition:width .15s}
+  .pinfo{color:var(--muted);font-size:11.5px;margin-top:5px;display:flex;justify-content:space-between;gap:12px}
+  .pinfo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .err{color:var(--red);font-size:12px;margin-top:8px}
+  .hint{color:var(--muted);font-size:11.5px;line-height:1.7;margin-top:18px}
+  .empty{color:var(--muted);font-size:12.5px;padding:24px 0}
+  .note{color:var(--muted);font-size:11.5px;margin:0 0 0}
+  @media (max-width:640px){ body{padding:18px 16px 30px} }
+</style>
+</head>
+<body>
+<header>
+  <h1>可选下载</h1>
+  <p class="sub">这里的模型体积大，<b>默认不随安装包</b>；下载后保存到本机，工具即可直接使用。<br>
+  · <b>GAME</b>（人声扒谱）：<code>sv_extract_notes</code> 传 <code>engine:"game"</code> + <code>model:"medium"|"large"</code>；<code>sv_game_align_transcriptions</code> 同理<br>
+  · <b>RMVPE</b>（人声 F0）：<code>sv_extract_notes</code> 传 <code>engine:"rmvpe"</code><br>
+  · <b>STT</b>（语音识别）：到「设置 → 语音输入（STT）」里选这个模型（SenseVoice / Whisper large-v3）</p>
+</header>
+<main>
+  <div class="toprow"><button id="refresh">刷新</button></div>
+  <div id="list" class="list"></div>
+  <div id="globalErr" class="err"></div>
+  <p class="hint">
+    下载目录：GAME → <code id="rootDir">—</code>；STT → 同级的 <code>stt-models/</code>（每个模型卡片里也有完整路径）<br>
+    模型权重许可：CC BY-NC-SA 4.0（非商用）；只下载到本机，不随包、不上传任何内容。<br>
+    下载源：Hugging Face（官方 → hf-mirror.com 自动兜底）；断点文件 <code>*.part</code> 失败会自动清理。
+  </p>
+</main>
+<script>
+(() => {
+  const api = window.optionalModels
+  if (!api) {
+    document.getElementById('list').innerHTML = '<div class="empty">没有 preload 接口 —— 这个页面需要通过 AKDAgent 打开（右键悬浮球 → 可选下载）。</div>'
+    return
+  }
+  const $list = document.getElementById('list')
+  const $err = document.getElementById('globalErr')
+  const $root = document.getElementById('rootDir')
+  const state = { items: [], busy: {}, progress: {}, errors: {} }
+
+  const fmtMB = (b) => (b / 1048576).toFixed(1) + ' MB'
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+  function render() {
+    $err.textContent = ''
+    if (!state.items.length) { $list.innerHTML = '<div class="empty">没有可选的模型。</div>'; return }
+    $list.innerHTML = state.items.map((m) => {
+      const busy = !!state.busy[m.id]
+      const prog = state.progress[m.id]
+      const err = state.errors[m.id]
+      const pct = prog && prog.total ? Math.min(100, Math.round((prog.done / prog.total) * 100)) : 0
+      return `
+      <div class="card" data-id="${esc(m.id)}">
+        <div class="card-head">
+          <span class="name">${esc(m.label || m.id)}</span>
+          <span class="badge ${m.installed ? 'ok' : ''}">${m.installed ? '已下载' : '未下载'}</span>
+          ${busy ? '<span class="badge dl">下载中</span>' : ''}
+        </div>
+        <p class="desc">${esc(m.desc || '')}</p>
+        <p class="meta">体积约 ${esc(m.sizeMB)} MB · 许可：${esc(m.license || '见仓库')} · 仓库：<code>${esc(m.repo || '')}</code><br>目录：<code>${esc(m.dir || '')}</code></p>
+        <div class="actions">
+          <button class="primary" data-act="download" ${busy || m.installed ? 'disabled' : ''}>${m.installed ? '已下载' : (busy ? '下载中…' : '下载')}</button>
+          <button data-act="open" ${m.installed ? '' : 'disabled'}>打开文件夹</button>
+          <button class="danger" data-act="remove" ${busy || !m.installed ? 'disabled' : ''}>删除</button>
+        </div>
+        <div class="progress ${busy ? 'show' : ''}">
+          <div class="bar"><i style="width:${pct}%"></i></div>
+          <div class="pinfo"><span>${esc(prog && prog.file ? prog.file : '准备中…')}</span><span>${prog && prog.total ? fmtMB(prog.done) + ' / ' + fmtMB(prog.total) + ' · ' + pct + '%' : ''}</span></div>
+        </div>
+        ${err ? `<div class="err">⚠️ ${esc(err)}</div>` : ''}
+      </div>`
+    }).join('')
+  }
+
+  async function refresh() {
+    try {
+      state.items = await api.list()
+      if (state.items[0] && state.items[0].dir) {
+        // 只显示根目录（模型目录的上一级）
+        const d = state.items[0].dir.replace(/[\\/][^\\/]+$/, '')
+        $root.textContent = d
+      }
+      render()
+    } catch (e) {
+      $err.textContent = '读取状态失败：' + (e && e.message ? e.message : e)
+    }
+  }
+
+  $list.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('button[data-act]')
+    if (!btn) return
+    const card = btn.closest('.card')
+    const id = card && card.dataset.id
+    if (!id) return
+    const act = btn.dataset.act
+    if (act === 'open') {
+      try { await api.openDir(id) } catch (e) { state.errors[id] = String(e && e.message ? e.message : e); render() }
+      return
+    }
+    if (act === 'remove') {
+      if (!confirm('确定删除这个模型吗？（会删掉本机上的文件，可再次下载）')) return
+      state.busy[id] = true; state.errors[id] = ''; render()
+      try {
+        const r = await api.remove(id)
+        if (r && r.ok === false) state.errors[id] = r.error || '删除失败'
+      } catch (e) { state.errors[id] = String(e && e.message ? e.message : e) }
+      delete state.busy[id]
+      await refresh()
+      return
+    }
+    if (act === 'download') {
+      state.busy[id] = true; state.errors[id] = ''; state.progress[id] = null; render()
+      try {
+        const r = await api.download(id)
+        if (r && r.ok === false) state.errors[id] = r.error || '下载失败'
+      } catch (e) { state.errors[id] = String(e && e.message ? e.message : e) }
+      delete state.busy[id]; delete state.progress[id]
+      await refresh()
+    }
+  })
+
+  document.getElementById('refresh').addEventListener('click', refresh)
+
+  api.onProgress((p) => {
+    if (!p || !p.id) return
+    state.progress[p.id] = { done: p.done || 0, total: p.total || 0, file: p.file || '' }
+    render()
+  })
+
+  refresh()
+})()
+</script>
+</body>
+</html>

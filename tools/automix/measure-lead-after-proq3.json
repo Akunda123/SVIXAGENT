@@ -1,0 +1,23 @@
+{
+ "file": "svdaw-capture.wav",
+ "seconds": 44.84,
+ "sampleRate": 48000,
+ "channels": 2,
+ "bits": 24,
+ "peakDb": -2.46,
+ "rmsDb": -32.82,
+ "crestDb": 30.36,
+ "activeRatio": 0.047,
+ "activeRmsDb": -20.85,
+ "activeSpanSec": 2.85,
+ "lufsApprox": -33.51,
+ "stereoCorr": 1,
+ "bands": {
+  "sub": 0.1,
+  "low": 36.8,
+  "mid": 55.7,
+  "presence": 6.4,
+  "sibilance": 0.6,
+  "air": 0.4
+ }
+}

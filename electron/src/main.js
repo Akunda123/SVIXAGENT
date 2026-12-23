@@ -15,6 +15,7 @@
 'use strict'
 
 const { createOrbWindowController } = require('./orb-window')
+const f0StyleWindow = require('./f0-style-window.cjs')
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, nativeTheme, screen, shell, dialog, Notification, net: electronNet } = require('electron')
 const { spawn, spawnSync } = require('node:child_process')
 const { randomUUID } = require('node:crypto')
@@ -27,8 +28,9 @@ const fs = require('node:fs')
 const yaml = require('js-yaml')
 const WebSocket = require('ws')
 const sttModel = require('./stt-model.js')
+const optionalModels = require('./optional-models.js')
 const { createPanelBridge } = require('./panel-bridge.js')
-const { querySvProjectName, querySvHostType, startProjectEventWatch, probeBridge, probeBridgeHeartbeat } = require('./sv-bridge-client.js')
+const { querySvProjectName, querySvHostType, startProjectEventWatch, probeBridge, probeBridgeHeartbeat, svCall } = require('./sv-bridge-client.js')
 const { HOSTS, pickActiveHost, orderCandidates, typeOf: hostTypeOf, pickHostType, ACE_HOST_TYPE } = require('./host-pick.js')
 const { ensureHome, normalizeCredentialsDoc, CRED_REF_RE, writeFileAtomic } = require('./dsh-home.js')
 const { ensureAuthBridge, readAuthState, writeAuthCmd } = require('./auth-bridge.js')
@@ -48,7 +50,11 @@ const NETWORK_REPROBE_MS = 20000
 /** 子进程要用的 env（在启动时快照的 process.env 基础上叠加代理决定）。
  *  ⛔ 绝不改 `process.env`：`app.relaunch()` 必须继承启动时的原环境。 */
 function networkChildEnv() {
-  return childEnvWithProxy(process.env, proxyDecision)
+  const env = childEnvWithProxy(process.env, proxyDecision)
+  // 可选下载的模型（GAME medium/large 等，**不随包**）放在 userData/optional-models；
+  // 内嵌 host 起 MCP server 时会继承这个 env，server/game.ts 的 modelDir() 先看它再看随包 server/models/。
+  try { env.AKDAGENT_OPTIONAL_MODELS_DIR = path.join(app.getPath('userData'), 'optional-models') } catch { /* ignore */ }
+  return env
 }
 /** 路由指纹：只用来判断"这次探到的和上次是不是同一条路"（不含任何凭据）。 */
 function routeFingerprint(d) {
@@ -228,10 +234,23 @@ const orbSegments = require('./orb-segments.js')
 const ORB_SEGMENTS_PATH = path.join(app.getPath('userData'), 'orb-segments.json')
 orbSegments.init(ORB_SEGMENTS_PATH)
 
-function readSettings() {
-  /* 先读**我们自己的**（宿主读的那份），没有再退回用户的源（**只读**：首次导入 / 界面展示用）。
-   * ⛔ 一律不写源；写走 writeSettings（→ OWNED）。 */
-  for (const p of [OWNED_SETTINGS_PATH, SOURCE_SETTINGS_PATH]) {
+/* ── 🆕🆕 2026-12-17 · DSH 0.3.0 的 settings 换代 ────────────────────────────────────────────
+ * 0.3.0 把 `$DSH_HOME/settings.yaml` 删了：启动时把那份文件一次性 **import 进 profile**
+ * （cordis.patch.yml 里各 entry 的 config），之后读写都走 settings 服务（remote）：
+ *   settings/describe → { namespaces:[ { ns, value, user, revision, applies } ] }
+ *   settings/update(ns, patch, expectedRevision)   ← 把补丁**合并**进 user 层（不能删键）
+ *   settings/mutate(ns, ops, expectedRevision)     ← {op:'unset', path:[…]} 才能真删键
+ * ⇒ 归 DSH 管的 5 个命名空间（DSH_SETTINGS_NS）一律从这里读写：
+ *     读 = describe 的 **user 层**（等价于老 settings.yaml 里那份「用户写的」）→ 缓存 dshSettings（host 起来后刷新）
+ *     写 = dshSettingsUpdate / dshSettingsMutate（异步 RPC）—— **不要再 writeSettings 那 5 个**（写了宿主也不看了）
+ * ⇒ sv / ace 还是我们自己的，仍在本地文件里（改名 `akdagent.yaml`：叫 settings.yaml 会被 0.3.0 每启动吃掉）。
+ */
+const DSH_SETTINGS_NS = ['agent-default-model', 'llm-deepseek', 'llm-pi-ai', 'locale', 'ui-theme']
+let dshSettings = null   // { [ns]: { user, value, revision } } · null = 还没从宿主读到
+
+/** 我们自己的设置（sv / ace …）＋老宿主还认的那份 settings.yaml 只读回退（0.3.0 前的老文件 / 首次导入） */
+function readOwnSettings() {
+  for (const p of [OWNED_SETTINGS_PATH, LEGACY_OWNED_SETTINGS_PATH, SOURCE_SETTINGS_PATH]) {
     try {
       if (!fs.existsSync(p)) continue
       return yaml.load(fs.readFileSync(p, 'utf8')) || {}
@@ -242,32 +261,104 @@ function readSettings() {
   return {}
 }
 
+/** DSH 那 5 个命名空间的 user 层（深拷贝：调用方常拿来就地改再写回，别改坏缓存） */
+function dshSettingsUser() {
+  const out = {}
+  for (const ns of DSH_SETTINGS_NS) {
+    const u = dshSettings && dshSettings[ns] && dshSettings[ns].user
+    out[ns] = u && typeof u === 'object' ? JSON.parse(JSON.stringify(u)) : {}
+  }
+  return out
+}
+
+/** 读设置（同步）：自己的文件 + DSH 的 user 层缓存。host 还没起来（dshSettings=null）时只有自己的那份。 */
+function readSettings() {
+  const own = readOwnSettings()
+  if (!dshSettings) return own
+  return { ...own, ...dshSettingsUser() }
+}
+
+/** 写**我们自己的**设置（sv / ace …）→ akdagent.yaml。DSH 的命名空间不在这里写（见 dshSettingsUpdate）。 */
 function writeSettings(obj) {
   const dir = path.dirname(OWNED_SETTINGS_PATH)
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })   // 建的是**我们自己的**目录（不是 ~/.dsh）
-  // 保持紧凑但可读的 YAML（2 空格缩进）
-  const out = yaml.dump(obj, { indent: 2, lineWidth: -1 })
-  // 原子写（2026-09-27）：宿主 chokidar 守着这份文件，别让它在"已清空还没写完"的瞬间读到半截
-  /* 🆕 2026-10-05：**如实回报写盘结果**（返回 false = 没写进去）——
-   *   以前这里失败只 `console.error` 就往回走 ⇒ 每个写设置的 IPC 都回 `ok:true`，
-   *   而界面**早就准备好**显示错误了（settings.html 里多处 `if (!r || r.ok === false) alert(r.error || …)`）
-   *   ⇒ 于是"settings.yaml 只读 / 被杀软锁住 / 磁盘满"时用户被骗：明明改了默认模型、重启又变回去，
-   *     与当年那条「界面说配好了、宿主其实没 key」是同一类哑失败（H4）。 */
-  /* 🆕 2026-10-07：同样**显式 0600**。settings.yaml 里会有内联密钥（api-key 登录流就写在这），
-   *   而 `~/.dsh-akdagent` 是隔离家目录 ⇒ 没有理由让同机其他人读得到。（宿主对 settings 不做权限校验，
-   *   这条是安全默认，不是它逼的；凭据那条才是硬要求 —— 见 writeCredentials。） */
+  /* 只写自己的键：调用方常把 readSettings() 整个对象拿来改（里面含 DSH 5 ns 的缓存拷贝）⇒ 剥掉，
+   * 否则它们会被写回自己的文件、变成"看着写了但宿主根本不读"的假象。 */
+  const own = {}
+  for (const k of Object.keys(obj || {})) if (!DSH_SETTINGS_NS.includes(k) && k !== 'raw') own[k] = obj[k]
+  const out = yaml.dump(own, { indent: 2, lineWidth: -1 })
+  /* 🆕 2026-10-05：**如实回报写盘结果**（返回 false = 没写进去）。
+   * 🆕 2026-10-07：显式 0600（sv/ace 设置也按敏感对待）。 */
   const wrote = writeFileAtomic(OWNED_SETTINGS_PATH, out, { mode: 0o600 })
-  if (!wrote) console.error('[akdagent] 写 settings.yaml 失败（权限/杀软？）：' + OWNED_SETTINGS_PATH)
-  // ⛔ 不再镜像回 `~/.dsh`（源只读）：宿主读的就是上面这份
+  if (!wrote) console.error('[akdagent] 写 settings（akdagent.yaml）失败（权限/杀软？）：' + OWNED_SETTINGS_PATH)
   return wrote
 }
 
-/** 合并局部设置到 settings.yaml（只动给定路径，保留其他键）；**返回是否真的写进去了**（2026-10-05） */
+/** 合并局部设置到**自己的**设置文件（只动给定路径，保留其他键）；**返回是否真的写进去了**（2026-10-05） */
 function patchSettings(patch) {
   const cur = readSettings()
   const next = { ...cur, ...patch }
   const wrote = writeSettings(next)
   return { settings: readSettings(), wrote }
+}
+
+/** settings/describe 的一个 namespace 视图 → 缓存（settings/update · mutate 的返回值就是它） */
+function applyDshNamespaceView(view) {
+  if (!view || !view.ns || !DSH_SETTINGS_NS.includes(view.ns)) return
+  if (!dshSettings) dshSettings = {}
+  dshSettings[view.ns] = {
+    user: view.user && typeof view.user === 'object' ? view.user : {},
+    value: view.value || {},
+    revision: typeof view.revision === 'number' ? view.revision : undefined,
+  }
+}
+
+/** 从宿主 settings/describe 取 5 个命名空间 → dshSettings（host 起来后 / 设置页打开时调） */
+async function refreshDshSettings() {
+  try {
+    const d = await dshCall('settings/describe', {}, 15000)
+    const next = {}
+    for (const n of (d && Array.isArray(d.namespaces)) ? d.namespaces : []) {
+      if (!n || !DSH_SETTINGS_NS.includes(n.ns)) continue
+      next[n.ns] = { user: (n.user && typeof n.user === 'object') ? n.user : {}, value: n.value || {}, revision: n.revision }
+    }
+    if (!Object.keys(next).length) return false
+    dshSettings = next
+    return true
+  } catch (e) {
+    console.log('[akdagent] 读 DSH settings（settings/describe）失败：' + ((e && e.message) || e))
+    return false
+  }
+}
+
+/** settings/update：把补丁合并进 user 层（数组整个换、对象递归合并）。乐观锁（带 revision）；冲突重读重试一次。 */
+async function dshSettingsUpdate(ns, patch) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const st = dshSettings && dshSettings[ns]
+    try {
+      const view = await dshCall('settings/update', { ns, patch, expectedRevision: st ? st.revision : undefined }, 20000)
+      applyDshNamespaceView(view)
+      return { ok: true }
+    } catch (e) {
+      const msg = (e && e.message) || String(e)
+      if (attempt === 0 && /revision|conflict/i.test(msg)) { await refreshDshSettings(); continue }
+      return { ok: false, error: msg }
+    }
+  }
+  return { ok: false, error: 'settings/update: revision conflict' }
+}
+
+/** settings/mutate：只有当 `op:'unset'` 才能把 user 层里的键**真的删掉**（settings/update 只合并，删不掉）。 */
+async function dshSettingsMutate(ns, ops) {
+  if (!ops || !ops.length) return { ok: true }
+  try {
+    const st = dshSettings && dshSettings[ns]
+    const view = await dshCall('settings/mutate', { ns, ops, expectedRevision: st ? st.revision : undefined }, 20000)
+    applyDshNamespaceView(view)
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, error: (e && e.message) || String(e) }
+  }
 }
 
 // ── 路径解析 ────────────────────────────────────────────────────────
@@ -492,13 +583,33 @@ const DSH_SOURCE_HOME = path.join(HOME_DIR, '.dsh')
  *   · SOURCE_* = `~/.dsh/*`（用户自己的 DSH）⇒ **只读**：首次导入（见 dsh-home.ensureHome）
  *                与 readSettings/readCredentials 的回退；**绝不写、绝不建目录、绝不 .bak**。 */
 const OWNED_CREDENTIALS_PATH = path.join(AKDAGENT_DSH_HOME, '.credentials.yaml')
-const OWNED_SETTINGS_PATH = path.join(AKDAGENT_DSH_HOME, 'settings.yaml')
+/* 🆕 2026-12-17（DSH 0.3.0）：**我们自己的**设置（sv / ace …）改名 `akdagent.yaml`。
+ *   0.3.0 的 dsh-settings 每次启动都会把 `$DSH_HOME/settings.yaml` 当 legacy 一次性 import 并**改名**
+ *   成 `settings.yaml.imported`（sv/ace 不是它的 entry ⇒ 被拒，但文件已经被吃掉了）。
+ *   老名字只作只读回退（0.3.0 之前的老文件 / 首次导入）。 */
+const OWNED_SETTINGS_PATH = path.join(AKDAGENT_DSH_HOME, 'akdagent.yaml')
+const LEGACY_OWNED_SETTINGS_PATH = path.join(AKDAGENT_DSH_HOME, 'settings.yaml')
 const SOURCE_CREDENTIALS_PATH = path.join(DSH_SOURCE_HOME, '.credentials.yaml')
+
+/** 🆕 2026-12-17：我们自己的设置文件改名（settings.yaml → akdagent.yaml）时的一次性搬家。
+ *  必须在 ensureHome/宿主启动**之前**做（0.3.0 的 legacy import 会把 settings.yaml 改名 .imported）。
+ *  writeSettings 会剥掉 DSH 那 5 个命名空间（0.3.0 起它们已经迁到 profile patch，不归这个文件管）。 */
+function migrateOwnedSettingsFile() {
+  try {
+    if (fs.existsSync(OWNED_SETTINGS_PATH)) return
+    if (!fs.existsSync(LEGACY_OWNED_SETTINGS_PATH)) return
+    const doc = yaml.load(fs.readFileSync(LEGACY_OWNED_SETTINGS_PATH, 'utf8')) || {}
+    if (writeSettings(doc)) console.log('[akdagent] 已把老 settings.yaml 的自家设置（sv/ace…）搬到 akdagent.yaml')
+  } catch (e) {
+    console.log('[akdagent] 搬 settings.yaml → akdagent.yaml 失败：' + ((e && e.message) || e))
+  }
+}
 
 /** 首次启动 + 运行时换代：初始化/迁移独立 DSH_HOME（实现与测试见 src/dsh-home.js）
  *  只抄 credentials/settings；profile 交给运行时按随包模板生成。 */
 function ensureAkdagentDshHome() {
   try {
+    migrateOwnedSettingsFile()
     ensureHome({
       home: AKDAGENT_DSH_HOME,
       sourceHome: DSH_SOURCE_HOME,
@@ -808,6 +919,8 @@ function pickModelFromCatalogGroup(group, preferred) {
 
 async function healDefaultModel() {
   try {
+    if (!dshSettings) await refreshDshSettings()   // 🆕 0.3.0：DSH 的 settings 要问宿主
+    if (!dshSettings) return false                // 宿主还没起来 ⇒ 不猜
     const s = readSettings()
     const adm = s['agent-default-model'] || {}
     const provider = String(adm.provider || "")
@@ -826,11 +939,8 @@ async function healDefaultModel() {
     if (!ids.length || ids.includes(model)) return false
     const next = pickModelFromCatalogGroup(g, "")
     if (!next) return false
-    const s2 = readSettings()
-    const prev = s2['agent-default-model'] || {}
-    s2['agent-default-model'] = Object.assign({}, prev, { provider, model: next })
-    const wrote = writeSettings(s2)
-    if (wrote === false) return false
+    const r = await dshSettingsUpdate('agent-default-model', { provider, model: next })
+    if (!r.ok) return false
     console.log('[akdagent] 默认模型自愈：' + provider + ' / ' + model + ' → ' + next + '（原因：该 id 已不在宿主目录里）')
     try { notifyOrb('warn', i18n.t('main.model.healed', model, next)) } catch { /* 球没起来就算了 */ }
     return true
@@ -839,8 +949,10 @@ async function healDefaultModel() {
     return false
   }
 }
-function checkAgentModelConfigured() {
+async function checkAgentModelConfigured() {
   try {
+    if (!dshSettings) await refreshDshSettings()   // 🆕 0.3.0：DSH 的 settings 要问宿主
+    if (!dshSettings) return true                  // 宿主还没起来 / 读不到 ⇒ 不猜、不报（同"读不到设置时返回 true"）
     const s = readSettings()
     const adm = s['agent-default-model'] || {}
     const provider = String(adm.provider || '')
@@ -851,6 +963,10 @@ function checkAgentModelConfigured() {
     let why = ''
     if (!provider || !model) {
       why = i18n.t('main.model.notSet')
+    } else if (provider === 'deepseek-account') {
+      /* 🆕 2026-12-17（DSH 0.3.0）：DeepSeek 账号 provider（`deepseek-account`）——
+       *   模型是登录后由账号目录**动态发现**的，本地没有"自定义列表"可判 ⇒ 交给下面目录复核。 */
+      ok = true
     } else if (provider === 'deepseek-official') {
       /* ⚠️ 2026-10-03 修（残留）：`llm-deepseek.models` 是**自定义 / 覆盖**列表 —— **空 ≠ 没有模型**：
        *   空的时候宿主用**运行时内置目录**（deepseek-flash / deepseek-v4-flash / deepseek-v4-pro /
@@ -994,6 +1110,47 @@ async function ensureMcpRegistration() {  try {
   }
 }
 
+/** 🖥️ 接入 Computer Use（CUA，2026-12-16；DSH 0.3.0 起内置）——
+ *  DSH 0.3.0 的 `@deepseek-ai/dsh-web-app` bundle 自带 `cua.patch.yml`
+ *  （ui-cua / cua-runtime: cua-windows + cua-provider-registry + frame-forwarding + app-cast + cua-animations），
+ *  但 `ui-cua.config.enabled` 默认是 **false** ⇒ 模型看不到 `cua_run_code`。
+ *  这里在 embedded profile 的 cordis.patch.yml 里**幂等**写一条 profile 级 override（id 行，只改 enabled）。
+ *  · 已有 `- id: ui-cua` 活行 ⇒ 尊重现状（用户可能自己关过），不覆盖；
+ *  · 新鲜的 0.3.0 profile patch 是「注释 + `[]`」——`[]` 要替换掉再写（直接 append 会 YAML 解析失败，实测过）。
+ *  · 备份 `.bak-cua` 只做一次。
+ *  实测（隔离 home + 0.3.0-rc.2）：加上后 request/header 的 tools 里出现 `cua_run_code`。 */
+function ensureCuaEnabled() {
+  try {
+    const webDir = path.join(AKDAGENT_DSH_HOME, 'profiles', 'web')
+    const patch = path.join(webDir, 'cordis.patch.yml')
+    if (!fs.existsSync(patch)) return
+    const text = fs.readFileSync(patch, 'utf8')
+    if (/^\s*-\s*id:\s*ui-cua\s*$/m.test(text)) {
+      console.log('[akdagent] CUA（ui-cua）配置已存在（保留现状）')
+      return
+    }
+    const block = [
+      '',
+      '# AKDAgent：接入 Computer Use（CUA，DSH 0.3.0 内置）。ui-cua 默认 enabled=false ⇒ 这里打开。',
+      '- id: ui-cua',
+      '  config:',
+      '    enabled: true',
+      '',
+    ].join('\n')
+    if (!fs.existsSync(patch + '.bak-cua')) { try { fs.copyFileSync(patch, patch + '.bak-cua') } catch { /* 忽略 */ } }
+    let next
+    if (/^\s*\[\]\s*$/m.test(text) && !/^\s*-\s+/m.test(text.replace(/^[ \t]*#.*$/gm, ''))) {
+      next = text.replace(/^[ \t]*\[\][ \t]*$/m, block.replace(/^\n/, ''))
+    } else {
+      next = text.replace(/\s*$/, '') + '\n' + block
+    }
+    fs.writeFileSync(patch, next, 'utf8')
+    console.log('[akdagent] 已启用 Computer Use（ui-cua.enabled=true）→ ' + patch)
+  } catch (e) {
+    console.error('[akdagent] ensureCuaEnabled failed: ' + e.message)
+  }
+}
+
 /** 路径带空格时取 Windows 8.3 短路径（`C:\Program Files\…` → `C:\PROGRA~1\…`）；拿不到就原样返回 */
 function shortPathIfSpaced(p) {
   if (!p || !p.includes(' ')) return p
@@ -1098,6 +1255,8 @@ function spawnHost(port) {
   ensureMcpRegistration()
   // P11：MCP 注册的 node 路径必须**不含空格**（旧运行时会按空格切开 command ⇒ MCP 起不来）
   ensureSpaceFreeMcpCommand()
+  // 🖥️ CUA（Computer Use，DSH 0.3.0 内置）：profile 里打开 ui-cua.enabled ⇒ 模型可用 cua_run_code
+  ensureCuaEnabled()
   /* 订阅登录（OAuth）桥：profile 里挂 `@deepseek-ai/dsh-authorization` 服务 + 我们的只读快照插件。
    * ⚠️ 与上面两条同类：改的是 **profile**（宿主只在**新起**时读）⇒ 复用孤儿宿主时本次改动不生效。
    * ⛔ fail-soft：`auth-bridge.js` 保证"名字解析不到就不写那一行" —— 坏 patch 会让宿主整棵插件树加载失败。 */
@@ -1249,8 +1408,8 @@ async function bringUpHost(attempt) {
    *   killTree 后锁文件会留在原地，PID 被复用就会永久卡死后来者。判定/阈值见函数上方注释。 */
   clearStaleProfilesModuleLock('spawn attempt ' + (attempt + 1))
   /* 🆕 2026-10-07：老的自定义提供方补 `apiKeyEnv`（用户报「保存了也显示未配置」的那个 bug 的产物）。
-   * 放在起宿主**之前**：宿主读 settings 的那一刻它就得在。 */
-  migratePiProviderKeyEnvs()
+   * 🆕 2026-12-17（0.3.0）：它改的是 DSH 的 llm-pi-ai settings ⇒ 必须等宿主起来、读完 settings 才能做
+   *   （见下面 host-ready 处的 `await migratePiProviderKeyEnvs()`）。 */
   /* 🆕 2026-10-08（B 组优化）：**起宿主前重探一次网络路由**（不再"只在启动时探一次"）。
    *   覆盖：宿主崩了要重试、用户中途把代理开起来/换节点、代理进程重启导致端口变了。
    *   ⚠️ 只在缓存**超过 20 秒**时才重探（避免重试链路上每次都花掉一次可达性探测的时间）。 */
@@ -1304,6 +1463,12 @@ async function bringUpHost(attempt) {
     { tokenUrl: hostTokenUrl, cookie: hostCookie })
   setOrbStatus(true)
   connectAgentMux()
+  /* 🆕 2026-12-17（DSH 0.3.0）：host 起来了 ⇒ 读 DSH 的 settings（settings/describe 的 5 个命名空间 → 缓存，
+   *   以后 readSettings() 就带它们的 user 层）；再把「自定义提供方补 apiKeyEnv」的老迁移做掉。 */
+  try {
+    await refreshDshSettings()
+    await migratePiProviderKeyEnvs()
+  } catch (e) { console.log('[akdagent] DSH settings 初始化失败（不致命）：' + ((e && e.message) || e)) }
   return { prevHost }
 }
 
@@ -2161,6 +2326,7 @@ function buildTrayMenu() {
     // 🆕 帮助（2026-09-25 用户定：悬浮球右键 + 托盘右键都放；同一个 openHelp）
     { label: i18n.t('orb.menu.settings'), click: () => openSettings() },
     { label: i18n.t('orb.menu.help'), click: () => openHelp() },
+  { label: i18n.t('orb.menu.optionalModels'), click: () => openOptionalModels() },
     { type: 'separator' },
     { label: i18n.t('orb.menu.quit'), click: () => quitApp('托盘菜单') },
   ])
@@ -2193,7 +2359,83 @@ ipcMain.on('akdagent-i18n-sync', (e) => {
   e.returnValue = { locale: i18n.getLocale(), dict: i18n.dictFor(i18nNamespaceOf(e.sender)) }
 })
 
+/* ── F0 风格向量窗口接线（2026-12-18）────────────────────────────────────────
+   「12-10 的 F0 曲线模块」整套已作废 → archive/f0-curve-2026-12-10/。
+   新接口 = tools/f0-style-vectors（产品拷贝 electron/src/f0-style-vectors）：
+     风格 → F0 的 fixed_style（32 × f32，f0 F0Stage.fixed_style）。
+   4 个通道：list / get / nearest / close（见 f0-style-preload.js）。 */
+let f0StyleIpcReg = null
+try {
+  f0StyleIpcReg = f0StyleWindow.registerF0StyleIpc({ ipcMain })
+} catch (e) {
+  console.error('[f0-style] IPC 注册失败：', e && e.message)
+}
+
+/** F0 窗口缩略图：读 SV 当前组音符 + 选中音符（走桥；桥不在线就如实报错）。 */
+ipcMain.handle('akdagent-daw-status', () => {
+  try {
+    const cand = [path.join(os.tmpdir(), 'svdaw-status.json'), 'C:\\Users\\wujichao\\Documents\\sv-daw-shell\\app\\build\\SVDaw_artefacts\\Release\\svdaw-status.json', path.join(os.homedir(), '.dsh-akdagent', 'svdaw-status.json')];
+      let j = null;
+      for (const pth of cand) { try { j = JSON.parse(fs.readFileSync(pth, 'utf8')); break; } catch {} }
+      if (!j) throw new Error('no status file');
+      const age = Date.now() - (j.t || 0);
+    const alive = age >= 0 && age < 2500;
+    return { ok: true, alive, ageMs: age, peak: j.peak || 0, receiving: alive && (j.peak || 0) > 0.001 };
+  } catch (e) { return { ok: false, alive: false, receiving: false, error: String(e.message || e) }; }
+});
+ipcMain.on('akdagent-open-f0', () => {
+  try {
+    if (f0StyleWin && !f0StyleWin.isDestroyed()) { f0StyleWin.show(); f0StyleWin.focus(); return }
+    f0StyleWin = f0StyleWindow.openF0StyleWindow({ BrowserWindow })
+  } catch (e) { console.error('[f0-style] open failed', e && e.message) }
+});
+ipcMain.handle('akdagent-f0-notes', async () => {
+  try {
+    const melody = await svCall('get_melody_notes', {}, { timeoutMs: 9000 })
+    let selected = []
+    try {
+      const s = await svCall('get_selected_notes', {}, { timeoutMs: 9000 })
+      selected = (s.notes || []).map((n) => n.indexInParent).filter((x) => typeof x === 'number')
+    } catch (e) { /* 没选中 / 选择接口不可用 → 当无选中 */ }
+    return { ok: true, current: !!melody.current, groupName: melody.groupName || '', noteCount: melody.noteCount || 0, notes: melody.notes || [], selected }
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) } }
+})
+
+/** F0 窗口的桥指示灯：只读心跳（不 ping 宿主）。 */
+ipcMain.handle('akdagent-f0-bridge', () => {
+  try {
+    const hb = probeBridgeHeartbeat('sv')
+    return { ok: true, fresh: !!hb.fresh, ageSec: hb.ageSec != null ? hb.ageSec : null, hostName: hb.hostName || '', isSV2: !!hb.isSV2, reason: hb.reason || '' }
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) } }
+})
+
+/** F0 调声 · 「计算」：读当前组 → f0-synth → 量音头/音尾/颤音（第一版：只回传，还没写回自动化）。 */
+let f0ComputeMod = null
+try { f0ComputeMod = require('./f0-compute.cjs') } catch (e) { console.error('[f0-compute] load:', e && e.message) }
+ipcMain.handle('akdagent-f0-compute', async (_e, style, opts) => {
+  try {
+    if (!f0ComputeMod) return { ok: false, error: 'f0-compute 模块没加载' }
+    const r = await f0ComputeMod.compute({ svCall, style, quant: opts && opts.quant, minLen: opts && opts.minLen, emotionStrength: opts && opts.emotionStrength, headTail: opts && opts.headTail, vibrato: opts && opts.vibrato, split: opts && opts.split, vibratoScale: opts && opts.vibratoScale })
+    try { console.log('[f0dbg] ' + JSON.stringify(r ? { applied: r.applied, split: r.split } : r).slice(0, 2000)) } catch {}
+    return r
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) } }
+})
+
+/* 试用开关：带 --f0-style 启动时直接打开 F0 风格向量窗口。 */
+let f0StyleWin = null
+if (process.argv.includes('--f0-style')) {
+  app.whenReady().then(() => {
+    try {
+      f0StyleWin = f0StyleWindow.openF0StyleWindow({ BrowserWindow })
+    } catch (e) {
+      console.error('[f0-style] 打开窗口失败：', e && e.message)
+    }
+  }).catch(() => { /* ready 失败与这里无关，忽略 */ })
+}
+
+
 /** 当前语种与可选语种（设置页语言行用） */
+
 ipcMain.handle('akdagent-get-ui-prefs', () => ({
   locale: i18n.getLocale(),
   locales: i18n.LOCALES.map((l) => ({ id: l, label: i18n.LOCALE_LABELS[l] })),
@@ -2260,7 +2502,7 @@ function revealSettingsWindow() {
 function openSettings(page) {
   const fresh = !settingsWin || settingsWin.isDestroyed()
   if (fresh) createSettingsWindow()
-  const want = (page && /^[a-z]+$/.test(String(page))) ? String(page) : null
+  const want = (page && /^[a-z0-9]+$/.test(String(page))) ? String(page) : null
 
   if (settingsWin.isVisible()) {          // 已经显示过：直接前置 + 补焦点
     ensureWindowKeyboardFocus(settingsWin, 'settings')
@@ -2309,6 +2551,71 @@ function openHelp() {
   helpWin.on('closed', () => { helpWin = null })
 }
 
+/** 可选下载页（2026-12-15 用户定：类似帮助页的独立窗口）—— 管理**不随包**的大模型（GAME medium / large）。
+ *  它与帮助页不同：需要下载/删除/进度 ⇒ 带 preload（optional-models-preload.js → window.optionalModels）。 */
+let optionalModelsWin = null
+function openOptionalModels() {
+  if (optionalModelsWin && !optionalModelsWin.isDestroyed()) { optionalModelsWin.show(); ensureWindowKeyboardFocus(optionalModelsWin, 'optionalModels'); return }
+  optionalModelsWin = new BrowserWindow({
+    width: 900, height: 720, minWidth: 640, minHeight: 480,
+    title: i18n.t('optionalModels.windowTitle'),
+    autoHideMenuBar: true,
+    backgroundColor: '#232325',
+    webPreferences: {
+      contextIsolation: true, nodeIntegration: false, sandbox: true,
+      preload: path.join(__dirname, 'optional-models-preload.js'),
+    },
+  })
+  optionalModelsWin.loadFile(path.join(__dirname, 'optional-models', 'index.html'))
+  optionalModelsWin.on('closed', () => { optionalModelsWin = null })
+}
+
+/** 🎉 年度总结彩蛋页（2026-12-15 加）—— 在设置「关于」页把**版本号连点 5 下**打开；
+ *  2026-12-23 起：带 preload，第一页可填/选工程文件夹 → 调 build-year-summary.cjs 扫描。 */
+let yearSummaryWin = null
+function openYearSummary() {
+  if (yearSummaryWin && !yearSummaryWin.isDestroyed()) { yearSummaryWin.show(); ensureWindowKeyboardFocus(yearSummaryWin, 'yearSummary'); return }
+  yearSummaryWin = new BrowserWindow({
+    width: 1180, height: 860, minWidth: 760, minHeight: 540,
+    title: 'AKDAgent · 2026 年度总结',
+    autoHideMenuBar: true,
+    backgroundColor: '#232325',
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'year-summary-preload.cjs') },
+  })
+  yearSummaryWin.loadFile(path.join(__dirname, 'year-summary', 'index.html'))
+  yearSummaryWin.on('closed', () => { yearSummaryWin = null })
+}
+
+/** 年度总结：选工程文件夹（可多选，仅目录）→ 返回路径数组 */
+ipcMain.handle('akdagent-ys-pick-folders', async () => {
+  const win = yearSummaryWin && !yearSummaryWin.isDestroyed() ? yearSummaryWin : undefined
+  const r = await dialog.showOpenDialog(win, { title: '选择工程文件夹', properties: ['openDirectory', 'multiSelections'] })
+  return r.canceled ? [] : r.filePaths
+})
+
+/** 年度总结：对给定文件夹跑 build-year-summary.cjs（离线扫描 → 写 year-summary-data.json） */
+ipcMain.handle('akdagent-ys-scan', async (_e, folders) => {
+  const list = (Array.isArray(folders) ? folders : []).filter(s => typeof s === 'string' && s.trim()).map(s => s.trim())
+  if (!list.length) return { ok: false, error: '还没有填工程文件夹' }
+  const script = path.join(__dirname, '..', '..', 'tools', 'year-summary', 'build-year-summary.cjs')
+  if (!fs.existsSync(script)) return { ok: false, error: '找不到生成器：' + script }
+  return await new Promise((resolve) => {
+    let out = '', err = ''
+    let cp
+    try {
+      cp = spawn(process.execPath, [script, ...list], {
+        cwd: path.join(__dirname, '..', '..'),
+        env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1' }),
+        windowsHide: true,
+      })
+    } catch (ex) { return resolve({ ok: false, error: String((ex && ex.message) || ex) }) }
+    cp.stdout.on('data', d => { out += String(d) })
+    cp.stderr.on('data', d => { err += String(d) })
+    cp.on('error', ex => resolve({ ok: false, error: String((ex && ex.message) || ex) }))
+    cp.on('close', code => resolve({ ok: code === 0, code, out: out.slice(-3000), err: err.slice(-3000) }))
+  })
+})
+
 function showOrbContextMenu() {
   if (!orbWin || orbWin.isDestroyed()) return
   const menu = Menu.buildFromTemplate([
@@ -2316,6 +2623,7 @@ function showOrbContextMenu() {
     { label: i18n.t('orb.menu.toggleChat'), click: () => toggleOrbPanel() },
     // 🆕 帮助（与"设置"同级：新手第一眼要找的东西）
     { label: i18n.t('orb.menu.help'), click: () => openHelp() },
+  { label: i18n.t('orb.menu.optionalModels'), click: () => openOptionalModels() },
     { label: i18n.t('orb.menu.hideToTray'), click: () => hideOrbToTray() },
     { type: 'separator' },
     { label: i18n.t('orb.menu.quit'), click: () => quitApp('托盘菜单') },
@@ -2571,7 +2879,8 @@ ipcMain.handle('akdagent-get-version', () => {
 
 // ── 设置读写（settings.yaml） ──────────────────────────────────────
 /** 读取完整设置 + 展平常用项（模型列表/默认模型/语言/推理等级） */
-ipcMain.handle('akdagent-get-settings', () => {
+ipcMain.handle('akdagent-get-settings', async () => {
+  await refreshDshSettings()   // 0.3.0：DSH 的 5 ns 从宿主 settings/describe 读（每次读页面都刷一次）
   const s = readSettings()
   const llm = s['llm-deepseek'] || {}
   const adm = s['agent-default-model'] || {}
@@ -2590,21 +2899,17 @@ ipcMain.handle('akdagent-get-settings', () => {
   }
 })
 
-/** 更新默认模型（agent-default-model） */
-ipcMain.handle('akdagent-set-default-model', (_e, modelId) => {
-  const s = readSettings()
-  const adm = s['agent-default-model'] || {}
-  adm.model = modelId
-  s['agent-default-model'] = adm
-  if (!writeSettings(s)) return { ok: false }
+/** 更新默认模型（agent-default-model）—— DSH 0.3.0：走 settings/update（见 dshSettingsUpdate） */
+ipcMain.handle('akdagent-set-default-model', async (_e, modelId) => {
+  const r = await dshSettingsUpdate('agent-default-model', { model: modelId })
+  if (!r.ok) return { ok: false, error: r.error }
   return { ok: true, model: modelId }
 })
 
 /** 更新语言（locale.preference） */
-ipcMain.handle('akdagent-set-language', (_e, lang) => {
-  const s = readSettings()
-  s['locale'] = { ...(s['locale'] || {}), preference: lang }
-  if (!writeSettings(s)) return { ok: false }
+ipcMain.handle('akdagent-set-language', async (_e, lang) => {
+  const r = await dshSettingsUpdate('locale', { preference: lang })
+  if (!r.ok) return { ok: false, error: r.error }
   return { ok: true, language: lang }
 })
 
@@ -2613,20 +2918,17 @@ ipcMain.handle('akdagent-set-language', (_e, lang) => {
  *  为什么必须能删：宿主要按**模型自报的** `reasoning.efforts` 校验（`dsh-llm/lib/index.js:2119-2124`），
  *  不在表里就抛 `UNSUPPORTED_REASONING_EFFORT`；而各家的表不一样（DeepSeek = `off/low/high/max`）。
  *  用户手里可能存着一个当前模型不支持的档位（如 `medium`）⇒ 页面给的那一项「跟随提供方默认」
- *  必须真的能把键去掉（留个空串会被宿主办成"显式空档位"，照样出错）。 */
-ipcMain.handle('akdagent-set-reasoning-effort', (_e, level) => {
-  const s = readSettings()
-  const adm = s['agent-default-model'] || {}
+ *  必须真的能把键去掉（留个空串会被宿主办成"显式空档位"，照样出错）。
+ *  🆕 2026-12-17（0.3.0）：删键必须用 settings/mutate 的 `{op:'unset'}` —— settings/update 只合并删不掉。 */
+ipcMain.handle('akdagent-set-reasoning-effort', async (_e, level) => {
   const v = typeof level === 'string' ? level.trim() : ''
   if (!v) {
-    delete adm.reasoningEffort
-    s['agent-default-model'] = adm
-    if (!writeSettings(s)) return { ok: false }
+    const r = await dshSettingsMutate('agent-default-model', [{ op: 'unset', path: ['reasoningEffort'] }])
+    if (!r.ok) return { ok: false, error: r.error }
     return { ok: true, reasoningEffort: '' }
   }
-  adm.reasoningEffort = v
-  s['agent-default-model'] = adm
-  if (!writeSettings(s)) return { ok: false }
+  const r = await dshSettingsUpdate('agent-default-model', { reasoningEffort: v })
+  if (!r.ok) return { ok: false, error: r.error }
   return { ok: true, reasoningEffort: v }
 })
 
@@ -3053,6 +3355,9 @@ ipcMain.on('akdagent-sv-setup-close', () => {
 /** 设置页「配置向导…」按钮：随时能重新打开向导（不只看启动那一次） */
 ipcMain.on('akdagent-open-sv-setup', () => openSvSetup())
 
+/** 🎉 彩蛋：设置「关于」页版本号连点 5 下 → 年度总结页（2026-12-15 加） */
+ipcMain.on('akdagent-open-year-summary', () => openYearSummary())
+
 /**
  * 🆕 2026-09-27（用户要求）：往**没有侧栏**的宿主部署面板前的**确认**。
  *
@@ -3324,7 +3629,7 @@ ipcMain.handle('akdagent-write-nofs', (_e, nofsPath, data) => {
  *  DeepSeek 读 `inputModalities`（`:1504` 建元数据 / `:1620` 发图前硬拦 / schema `:1879`），
  *  pi-ai 读 `input`。这里以前写的是 `input` ⇒ DeepSeek 侧**勾了等于没勾**（静默无效）。
  *  现在交给 `sanitizeModelList({imageKey:'inputModalities'})` 翻译，并顺手迁移老版本留下的 `input`。 */
-ipcMain.handle('akdagent-add-model', (_e, m) => {
+ipcMain.handle('akdagent-add-model', async (_e, m) => {
   const s = readSettings()
   const llm = s['llm-deepseek'] || {}
   const models = Array.isArray(llm.models) ? llm.models.slice() : []
@@ -3338,28 +3643,28 @@ ipcMain.handle('akdagent-add-model', (_e, m) => {
   const idx = models.findIndex((x) => x.id === clean.id)
   if (idx >= 0) models[idx] = clean
   else models.push(clean)
-  llm.models = models
-  s['llm-deepseek'] = llm
-  if (!writeSettings(s)) return { ok: false }
+  const r = await dshSettingsUpdate('llm-deepseek', { models })
+  if (!r.ok) return { ok: false, error: r.error }
   return { ok: true, model: clean, models, repaired }
 })
 
 /** 删除模型；若为当前默认模型则默认模型置空 */
-ipcMain.handle('akdagent-remove-model', (_e, id) => {
+ipcMain.handle('akdagent-remove-model', async (_e, id) => {
   const s = readSettings()
   const llm = s['llm-deepseek'] || {}
   const models = Array.isArray(llm.models) ? llm.models.filter((x) => x.id !== id) : []
-  llm.models = models
-  s['llm-deepseek'] = llm
+  const r = await dshSettingsUpdate('llm-deepseek', { models })
+  if (!r.ok) return { ok: false, error: r.error }
   const adm = s['agent-default-model'] || {}
+  let defaultModel = adm.model || ''
   if (adm.model === id) {
-    adm.model = models.length > 0 ? models[0].id : ''
-    s['agent-default-model'] = adm
+    defaultModel = models.length > 0 ? models[0].id : ''
+    const r2 = await dshSettingsUpdate('agent-default-model', { model: defaultModel })
+    if (!r2.ok) return { ok: false, error: r2.error }
   }
-  if (!writeSettings(s)) return { ok: false }
   /* 🆕 2026-09-27：把"列表空了"明确回报给界面 —— 以前这里静默把 model 写成空串，
    * 宿主随后每一轮都 `no provider/model`，而用户只看到"回合结束（error）"。 */
-  return { ok: true, defaultModel: adm.model || '', models, noModels: models.length === 0 }
+  return { ok: true, defaultModel, models, noModels: models.length === 0 }
 })
 
 // ── 提供方管理（模型页） ──────────────────────────────────────────
@@ -3390,17 +3695,26 @@ function writeCredentials(obj) {
   // ⛔ 不再写/镜像回 `~/.dsh`（源只读）
 }
 
-/** 常见 pi-ai 提供方预设（route id → 显示名）。完整目录在 pi-ai 内建 data，这里只列常用。
+/** pi-ai 提供方预设（route id）。完整目录在 pi-ai 内建 data。
  *  ⚠️ 这里的每个 id 必须是 **pi-ai 目录里真实存在的 route**（`getBuiltinProviders()`）——写错一个字母
  *    就会加出一张"卡片在、模型一个都出不来"的卡（而 `keyEnv` 照样对，因为它是 `route.toUpperCase()+'_API_KEY'`）。
- *    2026-10-07 查过一遍：12 个 id 与目录逐一核对**全部命中**（没写这个守卫，靠的是人工核 —— 见 docs/待办.md）。 */
+ *  🆕 2026-12-17（dsh 0.3.0 · pi-ai 1.10.0）：**全量 44 个** builtin（上一版只列了常用的 12 个）。
+ *    前 12 个是常用（顺序照旧），其余按字母序；名单来源 = `@earendil-works/pi-ai/dist/providers/all.js`
+ *    的 `getBuiltinProviders()` 输出（2026-12-17 实测 44 个，逐一同列）。 */
 const PI_AI_PROVIDER_PRESETS = [
   'openai', 'anthropic', 'google', 'groq', 'mistral', 'openrouter',
   'xai', 'moonshotai', 'deepseek', 'cerebras', 'together', 'huggingface',
+  'amazon-bedrock', 'ant-ling', 'azure', 'baseten', 'cloudflare-ai-gateway', 'cloudflare-workers-ai',
+  'fireworks', 'github-copilot', 'google-ai-ultra', 'google-vertex', 'kimi-coding', 'meta',
+  'minimax', 'minimax-cn', 'moonshotai-cn', 'nvidia', 'openai-codex', 'opencode', 'opencode-go',
+  'qwen-token-plan', 'qwen-token-plan-cn', 'qwen-token-plan-individual', 'qwen-token-plan-individual-cn',
+  'radius', 'typesafe', 'vercel-ai-gateway', 'xiaomi', 'xiaomi-token-plan-ams', 'xiaomi-token-plan-cn',
+  'xiaomi-token-plan-sgp', 'zai', 'zai-coding-cn',
 ]
 
 /** 读取所有提供方（DeepSeek 专用 + pi-ai routes）及密钥状态 */
-ipcMain.handle('akdagent-get-providers', () => {
+ipcMain.handle('akdagent-get-providers', async () => {
+  await refreshDshSettings()   // 每次读都刷一次缓存（宿主是唯一真值）
   const s = readSettings()
   /* 界面上的"已配置"必须按**宿主实际会读的那份**判（2026-09-27 改）——
    * 以前只看源 `~/.dsh` ⇒ 出现"界面说已配置、宿主其实没 key"（假象源头见 effectiveCredentials）。 */
@@ -3429,6 +3743,24 @@ ipcMain.handle('akdagent-get-providers', () => {
     models: Array.isArray(llmDeepseek.models) ? llmDeepseek.models : [],
     defaultModel: adm.provider === 'deepseek-official' ? adm.model : '',
     isDefault: adm.provider === 'deepseek-official',
+  })
+
+  /* 🆕 2026-12-17（DSH 0.3.0）：新的 **DeepSeek 账号** provider（`deepseek-account`，namespace `llm-deepseek-account`）。
+   *   · 登录流 = auth-bridge 的 flows.json 里那条 `deepseek-account-platform/default`（订阅登录区能看到）
+   *   · 模型 = 登录后由账号目录**动态发现**（`discoverModels`）⇒ 本地没有 models 列表：这张卡 `models: []`，
+   *     界面走目录 chips（`renderCatalogChips` 用 `models/catalog` 的 group id = 'deepseek-account'）
+   *   · 没有 API 密钥（hasKey 无意义）⇒ 界面按 kind 特判（settings.html） */
+  providers.push({
+    id: 'deepseek-account',
+    displayName: 'DeepSeek Account',
+    namespace: 'llm-deepseek-account',
+    kind: 'deepseek-account',
+    apiKeyEnv: '',
+    hasKey: false,
+    keyWarn: '',
+    models: [],
+    defaultModel: adm.provider === 'deepseek-account' ? adm.model : '',
+    isDefault: adm.provider === 'deepseek-account',
   })
 
   // pi-ai routes（llm-pi-ai.providers.<route>）
@@ -3479,6 +3811,9 @@ ipcMain.handle('akdagent-get-providers', () => {
  *       `{ default:{provider,model,reasoningEffort?}, routableProviders:[providerId…],
  *          groups:[{ id, name, models:[{ id, name, description?, reasoning:{ efforts:[{id,name,description}], defaultEffort } }] }],
  *          failures:[…] }`
+ *   🆕 2026-12-16（内嵌 dsh 0.1.5-rc.2 → 0.3.0-rc.2）：**端点改名 `models/catalog`**
+ *       （`session/modelCatalog` 在 0.3.0 已无此 remote；模型目录搬进 settings-controller 的
+ *        `models` namespace，返回值形状不变）。先试新名，宿主是旧版时回落旧名。
  *   · `session/selectModel` → 请求 `{request:{sessionId, provider, model, reasoningEffort?}}`
  *       → 回 `{selected:{provider, model, reasoningEffort}}`
  *   · `session/list` → `items[].projections.values.modelSelection = { lastUsed, next:{provider,model,reasoningEffort} }`
@@ -3488,7 +3823,12 @@ let modelCatalogCache = { at: 0, value: null }
 /** 读模型目录（默认 30s 缓存：它要问宿主，别每次点开设置都打一遍） */
 async function readModelCatalog(force = false) {
   if (!force && modelCatalogCache.value && Date.now() - modelCatalogCache.at < 30000) return modelCatalogCache.value
-  const v = await dshCall('session/modelCatalog', {}, 15000)
+  let v
+  try {
+    v = await dshCall('models/catalog', {}, 15000)          // dsh ≥ 0.3.0
+  } catch (e) {
+    v = await dshCall('session/modelCatalog', {}, 15000)    // dsh 0.1.x / 0.2.x（回落）
+  }
   modelCatalogCache = { at: Date.now(), value: v }
   return v
 }
@@ -3499,6 +3839,75 @@ ipcMain.handle('akdagent-model-catalog', async (_e, force) => {
   } catch (e) {
     return { ok: false, error: i18n.t('main.model.catalogFailed', (e && e.message) || String(e)) }
   }
+})
+
+/* ── 🖥️ CUA（Computer Use）设置桥（2026-12-16）────────────────────────────────
+ * DSH 0.3.0 的 ui-cua 配置是**普通 settings 命名空间**（settings/describe → namespaces[ns='ui-cua']）：
+ *   { value:{enabled,blockSystemInput,blockPreview,blockAnimations}, revision, applies:'live', … }
+ *   · 读：settings/describe
+ *   · 写：settings/update(ns='ui-cua', patch, expectedRevision)（乐观锁；冲突就重读重试）
+ *   · 系统键鼠：另走 cuaAccess/setSystemInputBlocked({blocked})（它还会让 provider 按新工具 schema 重载）
+ *   · 已授权应用：cuaAccess/applications → {allowedApps:[{id,name,executablePath?,iconPath?}], blockedApps:[…], persistentAvailable}
+ *   · 撤销 always-allow：cuaAccess/revoke({id})（id 是 64 位 hex）
+ * 实测（0.3.0-rc.2·隔离 home）：settings/update → value 变、revision 1；setSystemInputBlocked(false) → blocked:false。 */
+const CUA_FIELDS = ['enabled', 'blockSystemInput', 'blockPreview', 'blockAnimations']
+
+async function readCuaSettings() {
+  const desc = await dshCall('settings/describe', {}, 15000)
+  const ns = ((desc && desc.namespaces) || []).find((n) => n && n.ns === 'ui-cua')
+  if (!ns) { const err = new Error('ui-cua settings namespace not found（要 DSH 0.3.0+）'); err.code = 'CUA_NOT_AVAILABLE'; throw err }
+  const value = Object.assign({ enabled: false, blockSystemInput: true, blockPreview: false, blockAnimations: false }, ns.value || {})
+  return { value, revision: ns.revision, writable: desc.writable !== false, applies: ns.applies || null }
+}
+
+function cuaAppsView(a) {
+  return {
+    allowed: (a && a.allowedApps) || [],
+    blocked: (a && a.blockedApps) || [],
+    persistentAvailable: !!(a && a.persistentAvailable),
+  }
+}
+
+ipcMain.handle('akdagent-cua-get', async () => {
+  try {
+    const st = await readCuaSettings()
+    let apps = null
+    try { apps = cuaAppsView(await dshCall('cuaAccess/applications', {}, 15000)) } catch { /* 远程不在 ⇒ 列表留空 */ }
+    return { ok: true, ...st, apps }
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
+})
+
+ipcMain.handle('akdagent-cua-set', async (_e, field, value) => {
+  try {
+    if (!CUA_FIELDS.includes(field)) throw new Error('unknown CUA field: ' + field)
+    if (typeof value !== 'boolean') throw new Error('CUA field must be boolean: ' + field)
+    if (field === 'blockSystemInput') {
+      await dshCall('cuaAccess/setSystemInputBlocked', { blocked: value }, 20000)
+    } else {
+      let done = false
+      let lastErr = null
+      for (let attempt = 0; attempt < 2 && !done; attempt++) {
+        const st = await readCuaSettings()
+        try {
+          await dshCall('settings/update', { ns: 'ui-cua', patch: { [field]: value }, expectedRevision: st.revision }, 20000)
+          done = true
+        } catch (e) { lastErr = e }
+      }
+      if (!done) throw lastErr || new Error('settings/update failed')
+    }
+    const st = await readCuaSettings()
+    return { ok: true, ...st }
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
+})
+
+ipcMain.handle('akdagent-cua-revoke', async (_e, id) => {
+  try {
+    if (typeof id !== 'string' || !/^[a-f0-9]{64}$/.test(id)) throw new Error('bad CUA app id')
+    await dshCall('cuaAccess/revoke', { id }, 15000)
+    let apps = null
+    try { apps = cuaAppsView(await dshCall('cuaAccess/applications', {}, 15000)) } catch { /* ignore */ }
+    return { ok: true, apps }
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
 })
 
 /** 读"本会话"的模型选择；`sessionId` 省略时用球当前绑的会话（再退到**同一 workspace** 里最近的会话） */
@@ -3563,15 +3972,12 @@ ipcMain.handle('akdagent-select-session-model', async (_e, sessionId, provider, 
 })
 
 /** 设置某个提供方为默认（agent-default-model.provider/model） */
-ipcMain.handle('akdagent-set-default-provider', (_e, providerId, modelId) => {
-  const s = readSettings()
-  s['agent-default-model'] = {
-    ...(s['agent-default-model'] || {}),
-    provider: providerId,
-    model: modelId || (s['agent-default-model'] || {}).model || '',
-  }
-  if (!writeSettings(s)) return { ok: false }
-  return { ok: true, provider: providerId, model: modelId }
+ipcMain.handle('akdagent-set-default-provider', async (_e, providerId, modelId) => {
+  const adm = readSettings()['agent-default-model'] || {}
+  const model = modelId || adm.model || ''
+  const r = await dshSettingsUpdate('agent-default-model', { provider: providerId, model })
+  if (!r.ok) return { ok: false, error: r.error }
+  return { ok: true, provider: providerId, model }
 })
 
 /** 把一个 provider route/id 派生成**合法的凭据名**（宿主的引用文法见 `CRED_REF_RE`）。
@@ -3612,13 +4018,14 @@ function resolveKeyEnvName(settings, providerId, keyEnv) {
  *  给**没写 apiKeyEnv** 的 pi-ai 提供方补上凭据名 —— 只在该 route 的**派生名那份凭据确实存在**时才补
  *  （不猜、不乱写：命中了说明"密钥当初就是按派生名写进去的"，正是那个 bug 的产物）。
  *  补上之后：列表会显示「已配置」、宿主也知道去 `refs` 里读哪个名字。失败不影响启动。 */
-function migratePiProviderKeyEnvs() {
+async function migratePiProviderKeyEnvs() {
   const fixed = []
   try {
+    if (!dshSettings) await refreshDshSettings()   // 0.3.0：providers 在 DSH settings 的 user 层
     const s = readSettings()
-    const piAi = s['llm-pi-ai'] || {}
-    const providers = piAi.providers || {}
+    const providers = ((s['llm-pi-ai'] || {}).providers) || {}
     const creds = readCredentials()
+    const patchProviders = {}
     for (const route of Object.keys(providers)) {
       const profile = providers[route]
       if (!profile || typeof profile !== 'object') continue
@@ -3626,12 +4033,13 @@ function migratePiProviderKeyEnvs() {
       const derived = deriveKeyEnvName(route)
       if (!derived || !CRED_REF_RE.test(derived)) continue
       if (!getCred(creds, derived)) continue                   // 库里没有 ⇒ 不猜
-      profile.apiKeyEnv = derived
+      patchProviders[route] = { apiKeyEnv: derived }
       fixed.push(route + '→' + derived)
     }
     if (fixed.length) {
-      if (writeSettings(s)) console.log('[akdagent] 已给提供方补上凭据名 apiKeyEnv：' + fixed.join(' · '))
-      else console.log('[akdagent] 补 apiKeyEnv 时写 settings.yaml 失败（下次启动再试）')
+      const r = await dshSettingsUpdate('llm-pi-ai', { providers: patchProviders })
+      if (r.ok) console.log('[akdagent] 已给提供方补上凭据名 apiKeyEnv：' + fixed.join(' · '))
+      else console.log('[akdagent] 补 apiKeyEnv 写 DSH settings 失败（下次启动再试）：' + r.error)
     }
   } catch (e) {
     console.log('[akdagent] 补 apiKeyEnv 失败（不影响启动）：' + ((e && e.message) || e))
@@ -3641,7 +4049,7 @@ function migratePiProviderKeyEnvs() {
 }
 
 /** 更新提供方 API 密钥（写 credentials.yaml；keyEnv 为空时按 profile / id 推断，**绝不默认成 DeepSeek**） */
-ipcMain.handle('akdagent-set-provider-key', (_e, providerId, keyEnv, keyValue) => {
+ipcMain.handle('akdagent-set-provider-key', async (_e, providerId, keyEnv, keyValue) => {
   const s = readSettings()
   const { env, repaired } = resolveKeyEnvName(s, providerId, keyEnv)
   /* 凭据名必须符合宿主的引用文法 `/^[A-Za-z_][A-Za-z0-9_]*$/`（2026-09-27）：
@@ -3662,9 +4070,10 @@ ipcMain.handle('akdagent-set-provider-key', (_e, providerId, keyEnv, keyValue) =
     writeCredentials(creds)
     if (repaired) {
       /* 顺手把 profile 的 apiKeyEnv 补上（self-repair）。写失败不影响本次密钥落库 ⇒ 只留痕，
-       * 下次用户再保存会重试（界面上会显示"未配置"，正好提示他再点一次）。 */
-      const wrote = writeSettings(s)
-      if (!wrote) console.log('[akdagent] set-provider-key：补 apiKeyEnv 时写 settings.yaml 失败（keyEnv=' + env + '）')
+       * 下次用户再保存会重试（界面上会显示"未配置"，正好提示他再点一次）。
+       * 🆕 0.3.0：走 settings/update（llm-pi-ai 的 user 层），不再写 settings.yaml。 */
+      const r = await dshSettingsUpdate('llm-pi-ai', { providers: { [providerId]: { apiKeyEnv: env } } })
+      if (!r.ok) console.log('[akdagent] set-provider-key：补 apiKeyEnv 时写 DSH settings 失败（keyEnv=' + env + '）：' + r.error)
     }
     return { ok: true, apiKeyEnv: env, repaired, configured: !!getCred(creds, env), warn }
   } catch (e) {
@@ -3673,8 +4082,10 @@ ipcMain.handle('akdagent-set-provider-key', (_e, providerId, keyEnv, keyValue) =
   }
 })
 
-/** 添加 pi-ai 提供方（预设 route：只写 apiKeyEnv + displayName，模型用内建目录） */
-ipcMain.handle('akdagent-add-pi-provider', (_e, route, opts) => {
+/** 添加 pi-ai 提供方（预设 route：只写 apiKeyEnv + displayName，模型用内建目录）
+ *  🆕 0.3.0：settings/update 合并进 llm-pi-ai 的 user 层（providers.<route>）；校验由宿主做
+ *  （没模型又不在内建目录的 route 会被拒：provider "x" resolves no models …）。 */
+ipcMain.handle('akdagent-add-pi-provider', async (_e, route, opts) => {
   const s = readSettings()
   const piAi = s['llm-pi-ai'] || {}
   const providers = { ...(piAi.providers || {}) }
@@ -3685,28 +4096,23 @@ ipcMain.handle('akdagent-add-pi-provider', (_e, route, opts) => {
   if (opts && opts.apiKeyEnv) profile.apiKeyEnv = opts.apiKeyEnv
   if (opts && opts.baseURL) profile.baseURL = opts.baseURL
   if (opts && opts.api) profile.api = opts.api
-  providers[route] = profile
-  piAi.providers = providers
-  s['llm-pi-ai'] = piAi
-  if (!writeSettings(s)) return { ok: false }
+  if (opts && Array.isArray(opts.models) && opts.models.length) profile.models = opts.models
+  const r = await dshSettingsUpdate('llm-pi-ai', { providers: { [route]: profile } })
+  if (!r.ok) return { ok: false, error: r.error }
   return { ok: true }
 })
 
-/** 删除 pi-ai 提供方；DeepSeek 专用提供方不可删 */
-ipcMain.handle('akdagent-remove-pi-provider', (_e, route) => {
+/** 删除 pi-ai 提供方；DeepSeek 专用提供方不可删
+ *  🆕 0.3.0：删键只能 settings/mutate `{op:'unset', path:['providers', route]}`（update 只能合并、删不掉）。 */
+ipcMain.handle('akdagent-remove-pi-provider', async (_e, route) => {
   const s = readSettings()
-  const piAi = s['llm-pi-ai'] || {}
-  const providers = { ...(piAi.providers || {}) }
-  delete providers[route]
-  piAi.providers = providers
-  s['llm-pi-ai'] = piAi
   const adm = s['agent-default-model'] || {}
+  const r = await dshSettingsMutate('llm-pi-ai', [{ op: 'unset', path: ['providers', route] }])
+  if (!r.ok) return { ok: false, error: r.error }
   if (adm.provider === route) {
-    adm.provider = ''
-    adm.model = ''
-    s['agent-default-model'] = adm
+    const r2 = await dshSettingsUpdate('agent-default-model', { provider: '', model: '' })
+    if (!r2.ok) return { ok: false, error: r2.error }
   }
-  if (!writeSettings(s)) return { ok: false }
   return { ok: true }
 })
 
@@ -3715,19 +4121,16 @@ ipcMain.handle('akdagent-remove-pi-provider', (_e, route) => {
  *  落盘前**必须**过 `sanitizeModelList()` —— 空 `name` 是宿主的硬错，见 `pi-models.js` 顶部注释。
  *  🆕 2026-10-08：pi-ai 侧图片键是 **`input`**（`dsh-llm-pi-ai/lib/index.js:682/973/1845`），
  *  界面的 `supportsImage` 得翻译过去，否则勾选框在宿主里也是死键。 */
-ipcMain.handle('akdagent-update-pi-models', (_e, route, models) => {
+ipcMain.handle('akdagent-update-pi-models', async (_e, route, models) => {
   const s = readSettings()
   const piAi = s['llm-pi-ai'] || {}
   const providers = { ...(piAi.providers || {}) }
   const p = providers[route]
   if (!p) return { ok: false, error: i18n.t('main.provider.notFound', route) }
   const { models: clean, repaired } = sanitizeModelList(models, { imageKey: 'input' })
-  p.models = clean
-  providers[route] = p
-  piAi.providers = providers
-  s['llm-pi-ai'] = piAi
-  if (!writeSettings(s)) return { ok: false }
-  for (const r of repaired) console.log('[akdagent] 模型列表已修正：' + r)
+  const r = await dshSettingsUpdate('llm-pi-ai', { providers: { [route]: { models: clean } } })
+  if (!r.ok) return { ok: false, error: r.error }
+  for (const x of repaired) console.log('[akdagent] 模型列表已修正：' + x)
   return { ok: true, repaired }
 })
 
@@ -3736,39 +4139,199 @@ ipcMain.handle('akdagent-update-pi-models', (_e, route, models) => {
  *  语义（关键）：**有值 ⇒ 写；null / '' / [] ⇒ 删掉该键**（= 回到提供方内建默认）。
  *  为什么必须"删"而不是写空串：内建目录（baseURL / api / 模型）都在 pi-ai 插件里，
  *  写 `baseURL: ''` 会被当成"显式空地址"而不是"没覆写" ⇒ 请求当场坏。
- *  profile 形状 = settings.yaml 的 `llm-pi-ai.providers.<route>`（getProviders 里同名字段读回）。 */
-ipcMain.handle('akdagent-set-pi-provider-fields', (_e, route, fields) => {
+ *  profile 形状 = settings 的 `llm-pi-ai.providers.<route>`（getProviders 里同名字段读回）。
+ *  🆕 0.3.0：有值 → settings/update（合并）；删键 → settings/mutate `{op:'unset'}`（update 删不掉）。 */
+ipcMain.handle('akdagent-set-pi-provider-fields', async (_e, route, fields) => {
   const s = readSettings()
   const piAi = s['llm-pi-ai'] || {}
   const providers = { ...(piAi.providers || {}) }
   const cur = providers[route]
   if (!cur) return { ok: false, error: i18n.t('main.provider.notFound', route) }
-  const next = { ...cur }
+  const patch = {}
+  const ops = []
   const applied = []
   for (const f of ['baseURL', 'api', 'models']) {
     if (!fields || !(f in fields)) continue
     const v = fields[f]
     const empty = v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)
     if (empty) {
-      if (f in next) { delete next[f]; applied.push('-' + f) }
+      if (f in cur) { ops.push({ op: 'unset', path: ['providers', route, f] }); applied.push('-' + f) }
     } else if (f === 'models') {
       /* 🆕 2026-10-08：落盘前清洗（空 `name` ⇒ 用 id；非法数值键删掉）—— 见 pi-models.js 顶部注释
        * 🆕 2026-10-08：图片键按 pi-ai 的口径写 `input`（界面给的是 `supportsImage`） */
       const { models: clean, repaired: fixed } = sanitizeModelList(v, { imageKey: 'input' })
-      next.models = clean
+      patch.models = clean
       for (const r of fixed) console.log('[akdagent] 模型列表已修正：' + r)
-      applied.push('+' + f + ':' + next.models.length)
+      applied.push('+' + f + ':' + clean.length)
     } else {
-      next[f] = String(v)
+      patch[f] = String(v)
       applied.push('+' + f)
     }
   }
-  providers[route] = next
-  piAi.providers = providers
-  s['llm-pi-ai'] = piAi
-  if (!writeSettings(s)) return { ok: false }
-  return { ok: true, applied, profile: next }
+  if (Object.keys(patch).length) {
+    const r = await dshSettingsUpdate('llm-pi-ai', { providers: { [route]: patch } })
+    if (!r.ok) return { ok: false, error: r.error }
+  }
+  if (ops.length) {
+    const r = await dshSettingsMutate('llm-pi-ai', ops)
+    if (!r.ok) return { ok: false, error: r.error }
+  }
+  const after = (((readSettings()['llm-pi-ai'] || {}).providers) || {})[route] || {}
+  return { ok: true, applied, profile: after }
 })
+
+/* ── 🆕 2026-12-17 · VST 管理（设置页）──────────────────────────────────────────────
+ * SV / IX / ACE 三家各有自己的 VST3 搜索目录 → 递归找 *.vst3（文件或目录包）→ 名称/路径/大小/粗判归属。
+ * 存在我们自己的设置（akdagent.yaml）的 `vst: { sv:{dirs:[]}, ix:{dirs:[]}, ace:{dirs:[]} }`。
+ * ⚠️ 只做「目录 + 扫描清单」——不安装、不启用/禁用（那是宿主自己的事：ACE 的 CLI 有 list-available 等）。 */
+/* ── VST 管理（2026-12-19：多版本 —— targets 是动态列表，不再写死 sv/ix/ace）
+ *   SV1 / SV2 / Flat / Sharp … 各版本的 VST 目录可以不一样 ⇒ 版本由用户自己加（名字 + 各自的 dirs）。
+ *   存在 akdagent.yaml 的 `vst.targets = [{ id, name, dirs:[…] }]`；旧的 vst.{sv,ix,ace}.dirs 读时自动迁移。
+ *   ⚠️ 只做「目录 + 扫描清单」——不安装、不启用/禁用。 */
+const VST_DEFAULT_DIR = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Common Files', 'VST3')
+const VST_LEGACY_TARGETS = [['sv', 'SV'], ['ix', 'IX'], ['ace', 'ACE Studio']]
+
+function vstNormTargets() {
+  const s = readSettings()
+  const v = (s.vst && typeof s.vst === 'object') ? s.vst : {}
+  if (Array.isArray(v.targets)) {
+    return v.targets.filter((t) => t && typeof t.id === 'string' && typeof t.name === 'string')
+      .map((t) => ({ id: t.id, name: t.name, dirs: Array.isArray(t.dirs) ? t.dirs.filter((x) => typeof x === 'string' && x) : [] }))
+  }
+  const out = []
+  for (const [id, name] of VST_LEGACY_TARGETS) {
+    if (v[id] && Array.isArray(v[id].dirs)) out.push({ id, name, dirs: v[id].dirs.filter((x) => typeof x === 'string' && x) })
+  }
+  return out
+}
+
+function vstSaveTargets(targets) {
+  const s = readSettings()
+  s.vst = { targets }
+  return writeSettings(s)
+}
+
+function vstMakeId(name, targets) {
+  let base = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  if (!base) base = 'vst'
+  let id = base, n = 1
+  while (targets.some((t) => t.id === id)) id = base + '-' + (++n)
+  return id
+}
+
+function vstDirSize(p) {
+  let total = 0
+  try {
+    const st = fs.statSync(p)
+    if (!st.isDirectory()) return st.size
+    for (const e of fs.readdirSync(p, { withFileTypes: true })) {
+      const c = path.join(p, e.name)
+      if (e.isDirectory()) total += vstDirSize(c)
+      else if (e.isFile()) { try { total += fs.statSync(c).size } catch { /* 忽略 */ } }
+    }
+  } catch { /* 忽略 */ }
+  return total
+}
+
+function vstGuessKind(name) {
+  const n = String(name).toLowerCase()
+  if (n.includes('synthesizer v')) return 'sv'
+  if (n.includes('instrument x')) return 'ix'
+  if (/(^|[^a-z])ace([^a-z]|$)|acestudio|ace studio/.test(n)) return 'ace'
+  return ''
+}
+
+function vstScanDirs(dirs) {
+  const out = [], seen = new Set()
+  const walk = (dir, depth) => {
+    if (depth > 6) return
+    let ents
+    try { ents = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    for (const e of ents) {
+      const p = path.join(dir, e.name)
+      if (e.name.toLowerCase().endsWith('.vst3')) {
+        const key = p.toLowerCase()
+        if (seen.has(key)) continue
+        seen.add(key)
+        const name = e.name.slice(0, -5)
+        out.push({ name, path: p, isDir: e.isDirectory(), sizeBytes: vstDirSize(p), kind: vstGuessKind(name) })
+      } else if (e.isDirectory()) walk(p, depth + 1)
+    }
+  }
+  for (const d of dirs) walk(d, 0)
+  out.sort((a, b) => a.name.localeCompare(b.name))
+  return out
+}
+
+ipcMain.handle('akdagent-vst-get', () => ({
+  ok: true, targets: vstNormTargets(), defaultDir: VST_DEFAULT_DIR, defaultDirExists: fs.existsSync(VST_DEFAULT_DIR),
+}))
+ipcMain.handle('akdagent-vst-add-target', (_e, name) => {
+  try {
+    const nm = String(name || '').trim()
+    if (!nm) return { ok: false, error: 'name required' }
+    const targets = vstNormTargets()
+    if (targets.some((t) => t.name.toLowerCase() === nm.toLowerCase())) return { ok: false, error: 'duplicate name' }
+    const id = vstMakeId(nm, targets)
+    targets.push({ id, name: nm, dirs: [] })
+    if (!vstSaveTargets(targets)) return { ok: false, error: 'write settings failed' }
+    return { ok: true, id, targets }
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
+})
+ipcMain.handle('akdagent-vst-remove-target', (_e, id) => {
+  try {
+    const targets = vstNormTargets().filter((t) => t.id !== id)
+    if (!vstSaveTargets(targets)) return { ok: false, error: 'write settings failed' }
+    return { ok: true, targets }
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
+})
+ipcMain.handle('akdagent-vst-add-dir', (_e, target, dir) => {
+  try {
+    const targets = vstNormTargets()
+    const t = targets.find((x) => x.id === target)
+    if (!t) return { ok: false, error: 'bad target' }
+    const d = String(dir || '').trim()
+    if (!d) return { ok: false, error: i18n.t('settings.vst.dirEmpty') }
+    const abs = path.resolve(d)
+    if (!fs.existsSync(abs)) return { ok: false, error: i18n.t('settings.vst.dirMissing', abs) }
+    if (t.dirs.some((x) => path.resolve(x).toLowerCase() === abs.toLowerCase())) return { ok: true, already: true, dirs: t.dirs }
+    t.dirs = [...t.dirs, abs]
+    if (!vstSaveTargets(targets)) return { ok: false, error: 'write settings failed' }
+    return { ok: true, already: false, dirs: t.dirs }
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
+})
+ipcMain.handle('akdagent-vst-remove-dir', (_e, target, dir) => {
+  try {
+    const targets = vstNormTargets()
+    const t = targets.find((x) => x.id === target)
+    if (!t) return { ok: false, error: 'bad target' }
+    t.dirs = t.dirs.filter((x) => path.resolve(x).toLowerCase() !== path.resolve(String(dir || '')).toLowerCase())
+    if (!vstSaveTargets(targets)) return { ok: false, error: 'write settings failed' }
+    return { ok: true, dirs: t.dirs }
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
+})
+ipcMain.handle('akdagent-vst-scan', (_e, target) => {
+  try {
+    const t = vstNormTargets().find((x) => x.id === target)
+    if (!t) return { ok: false, error: 'bad target' }
+    return { ok: true, plugins: vstScanDirs(t.dirs), dirs: t.dirs }
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
+})
+
+ipcMain.handle('akdagent-launch-svdaw', () => {
+  try {
+    const rel = 'C:\\Users\\wujichao\\Documents\\sv-daw-shell\\app\\build\\SVDaw_artefacts\\Release'
+    const exe = path.join(rel, 'SVDaw.exe')
+    if (!fs.existsSync(exe)) return { ok: false, error: 'SVDaw.exe 不存在：' + exe }
+    const { spawn } = require('child_process')
+    const child = spawn(exe, ['--load', 'synthv-studio-plugin'], { cwd: rel, detached: true, stdio: 'ignore', windowsHide: false })
+    child.unref()
+    return { ok: true, pid: child.pid }
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
+})
+
+// 首次启动：VST 管理里没有 targets ⇒ 自动建一栏「VST」+ 默认 VST3 目录（主进程兜底，不依赖设置页 JS）
+setTimeout(() => { try { if (!vstNormTargets().length) { const ok = vstSaveTargets([{ id: 'vst', name: 'VST', dirs: [VST_DEFAULT_DIR] }]); if (ok) console.log('[akdagent] 默认 VST 栏已建：' + VST_DEFAULT_DIR); } } catch (e) { console.error('[akdagent] 默认 VST 栏建立失败：' + (e && e.message)) } }, 3000);
 
 /* ── 悬浮球窗口几何（2026-11-13 移植 PR #8）：拖动 / 8 向拖拽缩放 / 键盘调整 ──
  *   `orb-window.js` 是唯一几何持有者：事件驱动 + 不可变原点，聊天窗尺寸存 ui-prefs。
@@ -4850,6 +5413,44 @@ ipcMain.handle('akdagent-file-stat', (_e, p) => {
   }
 })
 
+/* 🆕 2026-12-17 · JUCE「AudioToLlm」壳（juce-audio-shell）的请求通道：
+ *   <DSH_HOME>/audio-requests/req-<ms>.json  ← 壳写：{ v:1, at, source, files:[…], labels:[…], question }
+ *   这里每 800ms 扫一次（启动前已存在的不重放）→ 组提示词 → session/prompt（让模型调 audio_analyze 工具听）。
+ *   「接口」= 文件通道（同 SV 桥那套形状），不动 DSH 内核。 */
+function watchAudioRequests() {
+  try {
+    const dir = path.join(AKDAGENT_DSH_HOME, 'audio-requests')
+    fs.mkdirSync(dir, { recursive: true })
+    const seen = new Set()
+    for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) seen.add(f)   // 启动前就有 ⇒ 不重放
+    const timer = setInterval(async () => {
+      try {
+        const names = fs.readdirSync(dir).filter((f) => f.endsWith('.json') && !seen.has(f)).sort()
+        for (const n of names) {
+          seen.add(n)
+          let r; try { r = JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')) } catch { continue }
+          const files = Array.isArray(r.files) ? r.files.filter(Boolean) : []
+          if (!files.length) continue
+          const labels = Array.isArray(r.labels) ? r.labels.slice(0, files.length) : []
+          const q = typeof r.question === 'string' ? r.question.trim() : ''
+          let text = '【音频请求 · 来自 AudioToLlm 窗口】\n'
+            + '用户刚在「音频 → 模型」窗口选了下面这些音频（可能是 SV 分轨）。请**调用 audio_analyze 工具**去听（不要凭文件名猜内容）；\n'
+            + '调用参数（原样传）：\n' + JSON.stringify({ files, labels, ...(q ? { question: q } : {}) }, null, 1) + '\n'
+          if (q) text += '用户的问题：' + q + '\n'
+          text += '听完后按用户的问题回答。'
+          try {
+            await waitHostReady()
+            const sessionId = await ensureOrbSession()
+            await dshCall('session/prompt', promptArgs(sessionId, text))
+            console.log('[akdagent] audio request → session/prompt: ' + n + ' (' + files.length + ' files)')
+          } catch (e) { console.log('[akdagent] audio request 发送失败（' + n + '）：' + ((e && e.message) || e)) }
+        }
+      } catch { /* 目录没了就算了 */ }
+    }, 800)
+    if (timer && typeof timer.unref === 'function') timer.unref()
+  } catch (e) { console.log('[akdagent] watchAudioRequests: ' + ((e && e.message) || e)) }
+}
+
 ipcMain.handle('akdagent-agent-send', async (_e, text) => {
   try {
     await waitHostReady()                          // host 没起来时别急着重试失败
@@ -4998,12 +5599,19 @@ const clip = (s, n) => {
 
 /** 这条"用户消息"其实是运行时注入的提示词/上下文吗？（导出会话时不该当作 user 内容）
  *  🆕 2026-11-01（the PR #11 by StarlightJUE 的三条真 bug 修复之一，已核对）：
- *    runtime-context 快照、<system-reminder> / <available_skills>、压缩摘要 都不该出现在导出里。 */
-function isSystemInjectedUserMessage(text) {
+ *    runtime-context 快照、<system-reminder> / <available_skills>、压缩摘要 都不该出现在导出里。
+ *  🆕 2026-12-16：**优先看 message.source.kind**（只有 kind==='user' 才是真人打的；skill-catalog /
+ *    agent-instructions / skill-invocation / plugin:* / session-reference … 都是注入）；文本规则兜底，
+ *    并补 `<skill_content`（按名/工具加载的技能正文）与 `# IDE 实时上下文`（ide-context-injector）。 */
+function isSystemInjectedUserMessage(text, msg) {
+  const src = msg && msg.source
+  if (src && typeof src.kind === 'string' && src.kind !== 'user') return true
   if (!text || typeof text !== 'string') return false
   const t = text.trim()
   if (t.startsWith('Current runtime context.') || t.includes('runtime-context snapshots.')) return true
   if (t.startsWith('<system-reminder>') || t.includes('<available_skills>') || t.includes('</system-reminder>')) return true
+  if (t.includes('<skill_content') || t.includes('</skill_content>')) return true
+  if (t.startsWith('# IDE 实时上下文')) return true
   if (t.includes('<compacted-summary>') || t.includes('</compacted-summary>')) return true
   if (t.includes('This is an automatically generated checkpoint condensing an earlier span')) return true
   if (t.includes('You are now acting as a compaction engine for this AI coding assistant')) return true
@@ -5020,7 +5628,8 @@ function renderEventsBody(events) {
     const d = ev.data || {}
     if (ev.type === 'user/message') {
       const t = eventText(ev)
-      if (t && !isSystemInjectedUserMessage(t)) body.push(`${i18n.t('main.export.roleUser')}\n\n${t}\n`)
+      const msg = ev && ev.data ? (ev.data.message || ev.data) : null
+      if (t && !isSystemInjectedUserMessage(t, msg)) body.push(`${i18n.t('main.export.roleUser')}\n\n${t}\n`)
     } else if (ev.type === 'assistant/message') {
       const t = eventText(ev)
       if (t) body.push(`${i18n.t('main.export.roleAssistant')}\n\n${t}\n`)
@@ -5339,7 +5948,8 @@ app.whenReady().then(async () => {
     setTimeout(() => notifyMissingSvDirs(), 1500)
     /* 🆕 2026-09-27：开机就检查"默认模型能不能解析" —— 缺了直接推到球上（否则用户只会看到每轮 error） */
     /* 2026-10-29：先试"默认模型自愈"（目录里已没有那个 id 时改写成可用的），再跑原来的检查 */
-    setTimeout(() => { healDefaultModel().catch(() => {}).then(() => checkAgentModelConfigured()) }, 2000)
+    setTimeout(() => { healDefaultModel().catch(() => {}).then(() => checkAgentModelConfigured()).catch(() => {}) }, 2000)
+    watchAudioRequests()   // 🆕 JUCE AudioToLlm 壳的请求通道（<DSH_HOME>/audio-requests）
     // 开发辅助：模拟点「SV 集成 → 部署面板」（验收那个原生确认框；env 门控，默认无副作用）
     devClickSvPanelDeploy()
   } catch (e) {
@@ -5770,5 +6380,43 @@ ipcMain.handle('akdagent-stt-transcribe', async (_e, audioArray) => {
   } catch (e) {
     console.error('[akdagent] stt transcribe failed:', e.message)
     return { ok: false, error: e.message }
+  }
+})
+
+// ── 可选下载模型 IPC（2026-12-15）—— GAME medium / large 等**不随包**的模型 ──
+//    页面：electron/src/optional-models/index.html（preload: optional-models-preload.js）
+ipcMain.handle('akdagent-optional-models-list', () => optionalModels.list(app.getPath('userData')))
+
+ipcMain.handle('akdagent-optional-models-download', async (e, id) => {
+  if (!optionalModels.MODEL_IDS.includes(id)) return { ok: false, error: '未知的可选模型：' + id }
+  try {
+    await optionalModels.downloadModel(app.getPath('userData'), id, (done, total, file) => {
+      try { e.sender.send('akdagent-optional-models-progress', { id, done, total, file }) } catch { /* 管道已关 */ }
+    })
+    return { ok: true, id }
+  } catch (err) {
+    console.error('[akdagent] optional model download failed:', err.message)
+    return { ok: false, error: err.message }
+  }
+})
+
+ipcMain.handle('akdagent-optional-models-remove', (_e, id) => {
+  if (!optionalModels.MODEL_IDS.includes(id)) return { ok: false, error: '未知的可选模型：' + id }
+  try {
+    optionalModels.removeModel(app.getPath('userData'), id)
+    return { ok: true, id }
+  } catch (err) {
+    return { ok: false, error: err.message }
+  }
+})
+
+ipcMain.handle('akdagent-optional-models-open-dir', async (_e, id) => {
+  const dir = id ? optionalModels.modelDir(app.getPath('userData'), id) : optionalModels.rootDir(app.getPath('userData'))
+  try {
+    fs.mkdirSync(dir, { recursive: true })
+    const err = await shell.openPath(dir)
+    return err ? { ok: false, error: err } : { ok: true, dir }
+  } catch (err) {
+    return { ok: false, error: err.message }
   }
 })

@@ -1,0 +1,22 @@
+{
+  "name": "自动混音目标 v1 · 人声为主（SVDaw 2 轨）· 2026-12-19",
+  "note": "所有目标都从 measure.cjs 的实测/试算可得；自动链每一步都对着这张表验收。",
+  "master": {
+    "peakDb": -1.0,
+    "rmsDb": -18.0,
+    "rmsTol": 1.5,
+    "target": "总线 peak ≤ −1 dBFS；RMS −18 ±1.5 dBFS（≈ −19 LUFS 近似）"
+  },
+  "track": {
+    "leadPeakDb": -6.0,
+    "leadOverSupportDb": 4.0,
+    "supportBelowLeadDb": 4.0,
+    "lowBandMaxPct": 45.0,
+    "crestMaxDb": 18.0,
+    "target": "主唱（第一个有信号的 bus）峰 −6 dBFS；主唱比和声/二声部 RMS 高 4±1 dB；主唱 150–500Hz 占比 ≤45%；主唱 crest ≤18 dB"
+  },
+  "stereo": {
+    "corrMin": 0.0,
+    "target": "立体声相关 > 0（单声道兼容）"
+  }
+}

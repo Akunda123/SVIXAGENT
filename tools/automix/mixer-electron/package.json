@@ -1,0 +1,7 @@
+{
+  "name": "svdaw-mixer-window",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.js",
+  "description": "音频模式混音台的 Electron 窗口（加载 http://127.0.0.1:34569/）"
+}

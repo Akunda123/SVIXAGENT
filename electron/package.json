@@ -1,7 +1,7 @@
 {
   "name": "akdagent-electron",
   "productName": "AKDAgent",
-  "version": "1.1.11",
+  "version": "1.2.0",
   "private": true,
   "author": "AKDAgent",
   "description": "AKDAgent floating client: embedded DSH host for natural-language control of Synthesizer V Studio / Instrument X",
@@ -17,10 +17,13 @@
     "test:settings-ui": "electron dev/test-settings-clicks.cjs",
     "test:badge": "electron dev/test-badge-layout.cjs",
     "test:host-pick": "node dev/test-host-pick.cjs",
+    "test:inject-filter": "node ../tools/check-injected-message-filter.cjs",
     "test:panel-dual": "node ../tools/test-panel-dual.cjs",
-    "dist": "electron-builder --win nsis",
-    "dist:msi": "electron-builder --win msi",
-    "dist:mac": "electron-builder --mac dmg zip"
+    "build": "npm run dist",
+    "dist": "electron-builder --win nsis && node ../tools/pack-dsh-plugin.cjs --out release",
+    "dist:msi": "electron-builder --win msi && node ../tools/pack-dsh-plugin.cjs --out release",
+    "dist:mac": "electron-builder --mac dmg zip && node ../tools/pack-dsh-plugin.cjs --out release",
+    "pack:dsh-plugin": "node ../tools/pack-dsh-plugin.cjs --out release"
   },
   "devDependencies": {
     "electron": "^45.1.0",

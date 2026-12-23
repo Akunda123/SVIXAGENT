@@ -1,0 +1,9 @@
+# @akdagent/dsh-plugin — bundle patch（`package.json` 的 `dsh.bundle.patch`）。
+#
+# 只插「host 插件」这一行（node 半部：技能同步 / MCP 自动注册 / SV 桥脚本部署工具 / 公告）。
+# ⚠️ MCP 条目（`mcp__sv__*` 工具）**不**写在这里：bundle patch 的 `!!js` 求值环境没有 require，
+#    拿不到插件包内 vendor/server 的绝对路径 ⇒ 由 host 插件 apply() 时展开路径、幂等写进
+#    「声明了本插件」的 profile 的 cordis.patch.yml（重启 DSH 生效，见 README 的两次重启说明）。
+- insert:
+    - id: akdagent
+      name: '@akdagent/dsh-plugin'

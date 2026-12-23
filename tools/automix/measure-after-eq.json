@@ -1,0 +1,71 @@
+[
+ {
+  "file": "svdaw-capture.wav",
+  "seconds": 44.84,
+  "sampleRate": 48000,
+  "channels": 2,
+  "bits": 24,
+  "peakDb": -2,
+  "rmsDb": -31.05,
+  "crestDb": 29.05,
+  "activeRatio": 0.062,
+  "activeRmsDb": -19.37,
+  "activeSpanSec": 3.04,
+  "lufsApprox": -31.74,
+  "stereoCorr": 1,
+  "bands": {
+   "sub": 0,
+   "low": 36.8,
+   "mid": 57.1,
+   "presence": 5.5,
+   "sibilance": 0.3,
+   "air": 0.3
+  }
+ },
+ {
+  "file": "svdaw-bus-01.wav",
+  "seconds": 30,
+  "sampleRate": 48000,
+  "channels": 2,
+  "bits": 24,
+  "peakDb": -9.1,
+  "rmsDb": -37.02,
+  "crestDb": 27.92,
+  "activeRatio": 0.066,
+  "activeRmsDb": -26.75,
+  "activeSpanSec": 2.82,
+  "lufsApprox": -37.71,
+  "stereoCorr": 1,
+  "bands": {
+   "sub": 0,
+   "low": 58.7,
+   "mid": 36.7,
+   "presence": 4.1,
+   "sibilance": 0.3,
+   "air": 0.2
+  }
+ },
+ {
+  "file": "svdaw-bus-02.wav",
+  "seconds": 30,
+  "sampleRate": 48000,
+  "channels": 2,
+  "bits": 24,
+  "peakDb": -11.75,
+  "rmsDb": -39.26,
+  "crestDb": 27.51,
+  "activeRatio": 0.06,
+  "activeRmsDb": -29.14,
+  "activeSpanSec": 2.92,
+  "lufsApprox": -39.95,
+  "stereoCorr": 1,
+  "bands": {
+   "sub": 0,
+   "low": 15.1,
+   "mid": 79.7,
+   "presence": 4.8,
+   "sibilance": 0.1,
+   "air": 0.3
+  }
+ }
+]

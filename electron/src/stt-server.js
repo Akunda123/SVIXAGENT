@@ -24,6 +24,8 @@ const modelFlag = args.find((a) => a.startsWith('--model='))
 const modelDir = modelFlag ? modelFlag.split('=')[1] : ''
 const kindFlag = args.find((a) => a.startsWith('--kind='))
 const kind = kindFlag ? kindFlag.split('=')[1] : 'stream'
+// Whisper 语言（可选）：AKDAGENT_STT_LANG=en/zh/...；空 = 自动检测（sherpa 多语模型支持）
+const sttLang = process.env.AKDAGENT_STT_LANG || ''
 
 const log = (...m) => process.stderr.write(`[stt-server] ${m.join(' ')}\n`)
 
@@ -32,7 +34,42 @@ let recognizer = null
 function loadRecognizer() {
   if (!modelDir) throw new Error('no model dir')
   const sherpa = require('sherpa-onnx-node')
-  if (kind === 'offline') {
+  if (kind === 'sensevoice') {
+    // SenseVoice 离线单文件模型（2026-12-15 加；多语 zh/en/ja/ko/yue）
+    const model = path.join(modelDir, 'model.int8.onnx')
+    const tokens = path.join(modelDir, 'tokens.txt')
+    for (const f of [model, tokens]) {
+      if (!fs.existsSync(f)) throw new Error(`model file missing: ${f}`)
+    }
+    recognizer = new sherpa.OfflineRecognizer({
+      featConfig: { sampleRate: 16000, featureDim: 80 },
+      modelConfig: {
+        senseVoice: { model, language: 'auto', useInverseTextNormalization: 1 },
+        tokens: tokens,
+        provider: 'cpu',
+        numThreads: 2,
+        debug: 0,
+      },
+    })
+  } else if (kind === 'whisper') {
+    // Whisper large-v3 离线（2026-12-15 加；encoder/decoder + tokens）
+    const encoder = path.join(modelDir, 'large-v3-encoder.int8.onnx')
+    const decoder = path.join(modelDir, 'large-v3-decoder.int8.onnx')
+    const tokens = path.join(modelDir, 'large-v3-tokens.txt')
+    for (const f of [encoder, decoder, tokens]) {
+      if (!fs.existsSync(f)) throw new Error(`model file missing: ${f}`)
+    }
+    recognizer = new sherpa.OfflineRecognizer({
+      featConfig: { sampleRate: 16000, featureDim: 128 }, // large-v3 是 128 mel
+      modelConfig: {
+        whisper: { encoder, decoder, task: 'transcribe', language: sttLang },
+        tokens: tokens,
+        provider: 'cpu',
+        numThreads: 4,
+        debug: 0,
+      },
+    })
+  } else if (kind === 'offline') {
     // paraformer 离线单文件模型（tokens 在 modelConfig 顶层，不在 paraformer 里）
     const model = path.join(modelDir, 'model.int8.onnx')
     const tokens = path.join(modelDir, 'tokens.txt')
@@ -77,8 +114,8 @@ function loadRecognizer() {
 function transcribe(buf) {
   const samples = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4)
   if (samples.length === 0) return ''
-  if (kind === 'offline') {
-    // 离线：一次性喂入 + decode
+  if (kind !== 'stream') {
+    // 离线（paraformer / sensevoice / whisper）：一次性喂入 + decode
     const stream = recognizer.createStream()
     try {
       stream.acceptWaveform({ samples, sampleRate: 16000 })

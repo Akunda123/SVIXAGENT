@@ -32,7 +32,7 @@ const HEARTBEAT_FRESH_SEC = 15
  * @param {{timeoutMs?:number, host?:string}} [opts]
  * @returns {Promise<any>}
  */
-async function svCall(op, args, opts = {}) {
+async function svCallInner(op, args, opts = {}) {
   const host = (opts && opts.host) || HOST_DEFAULT
   const timeoutMs = (opts && typeof opts.timeoutMs === 'number') ? opts.timeoutMs : 3000
 
@@ -216,6 +216,14 @@ function probeBridgeHeartbeat(host = HOST_DEFAULT) {
   info.fresh = typeof info.ageSec === 'number' && info.ageSec <= HEARTBEAT_FRESH_SEC
   if (!info.fresh) info.reason = 'staleHeartbeat'
   return info
+}
+
+// 串行化：文件通道只有一个 req 槽，并发的 get_project_info 轮询会把我们的请求覆盖掉 → 排队
+let _svChain = Promise.resolve()
+function svCall(op, args, opts = {}) {
+  const p = _svChain.then(() => svCallInner(op, args, opts))
+  _svChain = p.then(() => {}, () => {})
+  return p
 }
 
 module.exports = {

@@ -13,6 +13,9 @@
  *   node sv/lua/draw-pit-art.cjs [sv|ix] clear [--force]      # 清掉当前活跃组的全部曲线
  *   node sv/lua/draw-pit-art.cjs [sv|ix] remove               # 只删自建的「AKDAgent画板」组
  *   可选：--at=16（画布起点在第 16 拍；默认 = 组内第一个音符的 onset）
+ *   可选：--strokes=FILE.json（**外部笔画数据**：[[[x,y],…],…]，归一化 [0,1]²、y 向上；
+ *                             给了它就以它为准，忽略内置图形名——用来画汉字/自定矢量）
+ *   可选：--width=19（画布宽，单位「拍」；默认 8。宽 = 高×px/半音 ÷ px/拍 才能画出方形字）
  */
 const path = require('path');
 const DIST = path.join(__dirname, '..', '..', 'server', 'dist');
@@ -29,11 +32,13 @@ const AT_Q = Number((ARGV.find((a) => a.startsWith('--at=')) || '').slice(5)) ||
 const BASE_OVERRIDE = Number((ARGV.find((a) => a.startsWith('--base=')) || '').slice(7)) || 0;  // 0 = 按锚定规则算
 const ANCHOR = ((ARGV.find((a) => a.startsWith('--anchor=')) || '').slice(9)) || 'notes';       // notes | fixed
 const HEIGHT_OVERRIDE = Number((ARGV.find((a) => a.startsWith('--height=')) || '').slice(9)) || 0;
+const WIDTH_OVERRIDE = Number((ARGV.find((a) => a.startsWith('--width=')) || '').slice(8)) || 0;   // 0 = 默认 8 拍
+const STROKES_FILE = ((ARGV.find((a) => a.startsWith('--strokes=')) || '').slice(10)) || '';        // 外部笔画数据
 const USE_NEW = ARGV.includes('--new');
 const FORCE = ARGV.includes('--force');
 
 const GROUP = 'AKDAgent画板';
-const WIDTH_Q = 8;        // 画布宽：8 拍
+const WIDTH_Q = WIDTH_OVERRIDE || 8;       // 画布宽：默认 8 拍（--width= 覆盖）
 const HEIGHT_SEMI = HEIGHT_OVERRIDE || 14;   // 画布高：14 半音（可 --height= 覆盖）
 const BASE_PITCH = 62;    // 兜底基音（anchor=fixed 时用；anchor=notes 时会被锚定值覆盖）
 const DRIFT_UNITS = 1;    // 真竖线的总水平漂移（画布单位）
@@ -457,13 +462,31 @@ function verifyReadback(strokes, o, rb) {
     return;
   }
 
-  const strokes = SHAPES[SHAPE]();
+  // 笔画来源：外部文件（--strokes=）优先；否则用内置图形。
+  // 外部数据预检（画之前的最后一道闸）：非空数组 / 每笔 ≥2 点 / 每个点是 [x,y] 数字 / 坐标落在 [0,1]²
+  let strokes, shapeLabel = SHAPE;
+  if (STROKES_FILE) {
+    strokes = JSON.parse(require('fs').readFileSync(STROKES_FILE, 'utf8'));
+    shapeLabel = 'custom(' + path.basename(STROKES_FILE) + ')';
+    if (!Array.isArray(strokes) || strokes.length === 0) throw new Error('--strokes 文件不是非空数组：' + STROKES_FILE);
+    strokes.forEach((st, si) => {
+      if (!Array.isArray(st) || st.length < 2) throw new Error('第 ' + (si + 1) + ' 笔不是「≥2 个点」的数组');
+      st.forEach((pt) => {
+        if (!Array.isArray(pt) || pt.length !== 2 || typeof pt[0] !== 'number' || typeof pt[1] !== 'number') {
+          throw new Error('第 ' + (si + 1) + ' 笔存在非 [x,y] 数字点');
+        }
+        if (pt[0] < 0 || pt[0] > 1 || pt[1] < 0 || pt[1] > 1) throw new Error('第 ' + (si + 1) + ' 笔坐标超出 [0,1]²（' + pt + '）');
+      });
+    });
+  } else {
+    strokes = SHAPES[SHAPE]();
+  }
   // 预检（写前读）：记下当前活跃组的名字与音符数，作为写入时的护栏
   const cg = await callOk('get_current_group', {});
   if (!cg.current) { console.log('❌ 没有当前组'); process.exit(3); }
   console.log('预检：当前活跃组「' + cg.name + '」· 音符 ' + cg.noteCount +
     ' 个 · isMain（桥 op 未回该字段，写入脚本内自行判定）');
-  console.log('图形：' + SHAPE + ' · 笔画 ' + strokes.length + ' 条 · 画布 ' + WIDTH_Q + ' 拍 × ' + HEIGHT_SEMI +
+  console.log('图形：' + shapeLabel + ' · 笔画 ' + strokes.length + ' 条 · 画布 ' + WIDTH_Q + ' 拍 × ' + HEIGHT_SEMI +
     ' 半音 · 目标：' + (USE_NEW ? '自建「' + GROUP + '」组' : '**当前活跃组**') +
     ' · 起点：' + (AT_Q > 0 ? '第 ' + AT_Q + ' 拍' : '组内第一个音符 onset'));
 

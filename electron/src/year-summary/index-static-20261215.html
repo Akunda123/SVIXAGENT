@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AKDAgent · 2026 年度总结</title>
+<style>
+  /* ══════════════════════════════════════════════════════════════════
+     AKDAgent 2026 年度总结（🎉 彩蛋页）
+     · 触发：设置 → 关于 → 「版本」号连点 5 下（见 main.js openYearSummary / 本页）
+     · 纯静态、无外部依赖（与帮助页同一套 SV2 深色调 + 年末金色）
+     · 数字口径：2026-12-15 实测（git log / 仓库文件统计 / MCP 工具握手 = 55）
+       改数字前请复核来源（见 docs/ + 仓库统计），别手改过期数字
+     ══════════════════════════════════════════════════════════════════ */
+  :root{
+    --bg:#1e1d20; --panel:#2b292d; --panel2:#343235; --line:#3c3a3d;
+    --text:#fff; --muted:rgba(255,255,255,.72); --body:rgba(255,255,255,.9);
+    --green:#7eb12e; --gold:#f5c451; --gold-soft:rgba(245,196,81,.14);
+    --pink:#e88fb4; --sky:#7fb8e8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:
+      radial-gradient(1100px 520px at 82% -8%, rgba(245,196,81,.13), transparent 60%),
+      radial-gradient(900px 480px at 8% 108%, rgba(126,177,46,.12), transparent 62%),
+      var(--bg);
+    color:var(--text);
+    font-family:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:56px clamp(20px,4vw,56px) 48px}
+
+  /* ── Hero ── */
+  .hero{text-align:center;margin-bottom:40px}
+  .kicker{font-size:12.5px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;opacity:.9}
+  .hero h1{margin:10px 0 0;font-size:clamp(30px,4.6vw,50px);font-weight:700;letter-spacing:1px}
+  .y2026{
+    background:linear-gradient(180deg,#ffe9a8 0%,#f5c451 55%,#d99b2b 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    cursor:pointer;user-select:none;display:inline-block;
+    text-shadow:0 0 34px rgba(245,196,81,.25);
+    transition:transform .18s cubic-bezier(.22,.61,.36,1);
+  }
+  .y2026:hover{transform:scale(1.04)}
+  .y2026.bump{animation:bump .5s cubic-bezier(.22,.61,.36,1)}
+  @keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.12) rotate(-2deg)}100%{transform:scale(1)}}
+  .hero .dot{color:var(--muted);font-weight:300;margin:0 8px}
+  .lead{margin:14px 0 0;font-size:16px;color:var(--body)}
+  .meta{margin:10px 0 0;font-size:12.5px;color:var(--muted);letter-spacing:.3px}
+  .meta b{color:var(--gold);font-weight:600}
+
+  /* ── Stat cards ── */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-bottom:44px}
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015)),var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:18px 16px 16px;
+    position:relative;overflow:hidden;
+    transition:border-color .2s,transform .2s;
+  }
+  .card:hover{border-color:rgba(245,196,81,.5);transform:translateY(-2px)}
+  .card::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.45}
+  .num{font-size:34px;font-weight:700;line-height:1.1;letter-spacing:.5px;
+    font-variant-numeric:tabular-nums;color:#fff}
+  .unit{font-size:13px;color:var(--gold);margin-top:4px;font-weight:600}
+  .note{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.55}
+
+  /* ── Timeline ── */
+  h2.sec{margin:0 0 16px;font-size:20px;font-weight:700;letter-spacing:.5px}
+  h2.sec small{font-size:12px;font-weight:400;color:var(--muted);margin-left:10px}
+  .tl{list-style:none;margin:0 0 44px;padding:0 0 0 6px;position:relative}
+  .tl::before{content:"";position:absolute;left:11px;top:6px;bottom:10px;width:2px;
+    background:linear-gradient(180deg,var(--gold),rgba(126,177,46,.55),transparent)}
+  .tl li{position:relative;padding:0 0 18px 36px}
+  .tl time{display:block;font-size:12px;font-weight:600;letter-spacing:1px;color:var(--gold)}
+  .tl p{margin:3px 0 0;font-size:13.5px;line-height:1.65;color:var(--body)}
+  .tl p b{color:#fff}
+  .tl li::before{content:"";position:absolute;left:4px;top:5px;width:11px;height:11px;border-radius:50%;
+    background:var(--bg);border:2px solid var(--gold);box-shadow:0 0 0 3px rgba(245,196,81,.12)}
+  .tl li.green::before{border-color:var(--green);box-shadow:0 0 0 3px rgba(126,177,46,.16)}
+  .tl li.dec::before{border-color:var(--pink);box-shadow:0 0 0 3px rgba(232,143,180,.16)}
+
+  /* ── Bonus ── */
+  .bonus{border:1px solid var(--line);border-radius:16px;padding:22px 22px 20px;
+    background:linear-gradient(180deg,rgba(245,196,81,.06),rgba(245,196,81,0)),var(--panel);
+    margin-bottom:36px}
+  .bonus ul{list-style:none;margin:14px 0 0;padding:0}
+  .bonus li{font-size:13.5px;line-height:1.7;color:var(--body);padding:7px 0 7px 26px;position:relative;border-top:1px dashed rgba(255,255,255,.08)}
+  .bonus li:first-child{border-top:none}
+  .bonus li::before{content:"✦";position:absolute;left:6px;top:7px;color:var(--gold);font-size:12px}
+  .bonus li code{background:rgba(255,255,255,.08);border-radius:5px;padding:1px 6px;font-size:12.5px;color:#ffe9a8}
+  .btn{
+    margin-top:4px;cursor:pointer;border:1px solid rgba(245,196,81,.55);background:var(--gold-soft);
+    color:#ffe9a8;font:inherit;font-size:13px;font-weight:600;letter-spacing:.5px;
+    padding:9px 18px;border-radius:999px;transition:background .18s,transform .18s;
+  }
+  .btn:hover{background:rgba(245,196,81,.28);transform:translateY(-1px)}
+  .btn:active{transform:scale(.97)}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:10px}
+
+  footer{text-align:center;font-size:12px;color:var(--muted);padding-top:8px}
+  footer a{color:var(--gold);text-decoration:none;margin:0 6px}
+  footer a:hover{text-decoration:underline}
+  footer .sep{opacity:.4;margin:0 4px}
+
+  @media (prefers-reduced-motion: reduce){
+    .y2026,.card,.btn{transition:none;animation:none!important}
+  }
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="hero">
+    <div class="kicker">AKDAgent · Year in Review</div>
+    <h1><span class="y2026" id="year2026" title="点我">2026</span><span class="dot">·</span>年度总结</h1>
+    <p class="lead">用对话操作 Synthesizer V Studio / Instrument X / ACE Studio</p>
+    <p class="meta">2026-09-14 Initial commit → 2026-12-15 · 当前版本 <b>v1.1.11</b> · 数据截至 2026-12-15</p>
+  </header>
+
+  <section class="cards" aria-label="年度数字">
+    <div class="card"><div class="num" data-n="59">0</div><div class="unit">次提交</div><div class="note">2026-09-14 → 2026-11-13<br>（12 月的新东西还没提交 🤫）</div></div>
+    <div class="card"><div class="num" data-n="55">0</div><div class="unit">个 MCP 工具</div><div class="note">一个 MCP server 装下全部<br>（约 3 万 token/轮）</div></div>
+    <div class="card"><div class="num" data-n="18">0</div><div class="unit">个技能</div><div class="note">103 篇文档 · 24,937 行<br>scripting / lyricist / vocal-tuning …</div></div>
+    <div class="card"><div class="num" data-n="32">0</div><div class="unit">个桥操作</div><div class="note">AKDAgentBridge.lua<br>文件通道 · 不解析 .svp</div></div>
+    <div class="card"><div class="num" data-n="11">0</div><div class="unit">个模型</div><div class="note">随包 6 · 可选 5<br>GAME / CREPE / ChordNet / RMVPE / Basic Pitch …</div></div>
+    <div class="card"><div class="num" data-n="108538">0</div><div class="unit">行代码与文档</div><div class="note">TypeScript 25,446 · JS 15,703 · HTML 6,640<br>Lua 6,639 · tools 25,345 · skills 24,937 · tests 3,828</div></div>
+    <div class="card"><div class="num" data-n="48">0</div><div class="unit">个守卫脚本</div><div class="note">tools/check-*.cjs<br>写完就守，红一次改一次</div></div>
+    <div class="card"><div class="num" data-n="4">0</div><div class="unit">个宿主</div><div class="note">SV1 · SV2 · Instrument X<br>+ 第三方 ACE Studio</div></div>
+    <div class="card"><div class="num" data-n="4">0</div><div class="unit">种界面语言</div><div class="note">简体 · 繁體 · English · 日本語</div></div>
+    <div class="card"><div class="num" data-n="17">0</div><div class="unit">个版本</div><div class="note">0.1.0 → 1.1.11<br>首个公开版 2026-09-25</div></div>
+    <div class="card"><div class="num" data-n="13">0</div><div class="unit">篇离线知识文档</div><div class="note">knowledge/docs<br>随包脱敏副本</div></div>
+    <div class="card"><div class="num" data-n="1">0</div><div class="unit">个作者</div><div class="note">Akunda123<br>59 / 59 次提交</div></div>
+  </section>
+
+  <h2 class="sec">这一年，我们做了什么 <small>时间线</small></h2>
+  <ol class="tl">
+    <li><time>2026-09-14</time><p><b>Initial commit</b> —— 第一行代码</p></li>
+    <li><time>2026-09-25</time><p><b>AKDAgent 0.1.0 → 1.0.0</b> —— 首个公开版本；面板随桥部署、应用内帮助页、关于页联系方式</p></li>
+    <li class="green"><time>2026-09-26</time><p>mac 打包搬上 GitHub Actions；MCP 健壮性四修（注册前握手自检 / 错误原因落盘 / onnx 懒加载不再拖垮整颗 server）</p></li>
+    <li><time>2026-09-27</time><p><b>1.0.1</b> —— 凭据自愈、toneShift 对齐宿主；<b>1.0.3</b>（09-30）与用户自己的 DSH 彻底分离</p></li>
+    <li class="green"><time>2026-10-06</time><p><b>1.1.0</b> —— ACE Studio 支持、内置识谱（Dolce）、BPM 包络、m4a 解码</p></li>
+    <li><time>2026-10-07</time><p><b>1.1.1 → 1.1.3</b> —— 六家订阅登录免密钥、mac 凭据修复</p></li>
+    <li><time>2026-10-08</time><p><b>1.1.4</b> —— 跟随系统代理（宿主 + STT 下载）</p></li>
+    <li class="green"><time>2026-10-27</time><p><b>1.1.6</b> —— 修「打开面板必崩 SV2」（0xc0000409 / 0xc0000374）+ 窗口/导航守卫</p></li>
+    <li><time>2026-11-01</time><p><b>1.1.9</b>；11-02 音素表升级到 SV2 2.3.0（<b>11 语种 / 425 条</b>）</p></li>
+    <li><time>2026-11-13</time><p><b>1.1.11</b> —— issue #5 四条（markdown 渲染 / 面板可缩放 / 发图片 / 桥状态）</p></li>
+    <li class="dec"><time>2026-12-15</time><p><b>年末加料</b> —— GAME / ChordNet / Basic Pitch / RMVPE / SenseVoice / Whisper 接入；<code>sv_kanji_to_kana</code> 日语汉字→假名；客户端「可选下载」页；<b>DSH 插件</b>（独立于 exe/dmg 的 .tgz）；还有这一页 🎉</p></li>
+  </ol>
+
+  <section class="bonus">
+    <h2 class="sec">🎁 隐藏成就</h2>
+    <button class="btn" id="reveal" type="button">点我揭晓</button>
+    <ul id="bonusList" hidden>
+      <li>把 <b>55 个工具</b>塞进一个 MCP server —— 省 token 记得开 mcp-toggle</li>
+      <li>给 <b>4 个宿主</b>写了 <b>32 个桥操作</b>，一个人 <b>59 次提交</b></li>
+      <li><b>18 个技能 / 103 篇文档 / 25k 行</b> —— 写完就守：<b>48 个 check 脚本</b></li>
+      <li>今年最安静的修复：<b>「打开面板必崩 SV2」</b>（1.1.6）</li>
+      <li>年度关键词：<code>newUndoRecord()</code> —— 写前必建撤销点</li>
+      <li>年度彩蛋：<code>sv_kanji_to_kana</code>（kuroshiro + kuromoji，离线）</li>
+    </ul>
+    <div class="hint">（提示：点上面的「2026」或下面空白处会掉彩带；按 B 键也有）</div>
+  </section>
+
+  <footer>
+    <a href="../help/index.html">← 返回帮助</a><span class="sep">·</span>
+    <a href="https://github.com/Akunda123/SVIXAGENT" target="_blank" rel="noopener">GitHub</a><span class="sep">·</span>
+    <span>AKDAgent · MIT · 2026</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt = (n) => Number(n).toLocaleString('zh-CN');
+
+  /* ── 数字滚动 ── */
+  const nums = Array.from(document.querySelectorAll('.num[data-n]'));
+  if (reduce) {
+    nums.forEach((el) => { el.textContent = fmt(el.dataset.n); });
+  } else {
+    nums.forEach((el, i) => {
+      setTimeout(() => {
+        const target = Number(el.dataset.n) || 0;
+        const t0 = performance.now();
+        const dur = 900 + Math.min(700, target * 4);
+        const step = (t) => {
+          const p = Math.min(1, (t - t0) / dur);
+          const e = 1 - Math.pow(1 - p, 3);
+          el.textContent = fmt(Math.round(target * e));
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }, 90 * i);
+    });
+  }
+
+  /* ── 彩带（canvas） ── */
+  const cv = document.getElementById('fx');
+  const ctx = cv.getContext('2d');
+  let particles = [];
+  let raf = 0;
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function resize() {
+    const d = dpr();
+    cv.width = Math.max(1, Math.floor(innerWidth * d));
+    cv.height = Math.max(1, Math.floor(innerHeight * d));
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  resize();
+  addEventListener('resize', resize);
+
+  const COLORS = ['#f5c451', '#ffe9a8', '#7eb12e', '#e88fb4', '#7fb8e8', '#ffffff'];
+  function burst(x, y, count) {
+    if (reduce) return;
+    const n = count || 90;
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const sp = 3 + Math.random() * 8;
+      particles.push({
+        x: x, y: y,
+        vx: Math.cos(ang) * sp * (0.6 + Math.random()),
+        vy: Math.sin(ang) * sp - 2.5,
+        w: 4 + Math.random() * 6, h: 3 + Math.random() * 5,
+        rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+        c: COLORS[(Math.random() * COLORS.length) | 0],
+        life: 1, decay: 0.006 + Math.random() * 0.008,
+      });
+    }
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function tick() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of particles) {
+      p.vy += 0.14; p.vx *= 0.995; p.vy *= 0.995;
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= p.decay;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    particles = particles.filter((p) => p.life > 0 && p.y < innerHeight + 40);
+    if (particles.length) { raf = requestAnimationFrame(tick); }
+    else { raf = 0; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+
+  /* 首屏：两朵 + 年中一点 */
+  setTimeout(() => {
+    if (reduce) return;
+    burst(innerWidth * 0.5, innerHeight * 0.36, 70);
+    burst(innerWidth * 0.28, innerHeight * 0.28, 50);
+  }, 500);
+  setTimeout(() => { burst(innerWidth * 0.72, innerHeight * 0.3, 50); }, 900);
+
+  /* ── 触发点：年份 / 揭晓 / 空白 / 按 B ── */
+  const yearEl = document.getElementById('year2026');
+  if (yearEl) {
+    yearEl.addEventListener('click', (e) => {
+      yearEl.classList.remove('bump');
+      void yearEl.offsetWidth;
+      yearEl.classList.add('bump');
+      burst(e.clientX, e.clientY, 110);
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('button, a, .y2026')) return;
+    burst(e.clientX, e.clientY, 55);
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'b' || e.key === 'B') burst(innerWidth * 0.5, innerHeight * 0.4, 120);
+  });
+
+  const revealBtn = document.getElementById('reveal');
+  const bonusList = document.getElementById('bonusList');
+  if (revealBtn && bonusList) {
+    revealBtn.addEventListener('click', () => {
+      const show = bonusList.hidden;
+      bonusList.hidden = !show;
+      revealBtn.textContent = show ? '收起来' : '点我揭晓';
+      const r = revealBtn.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top, show ? 80 : 24);
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -89,10 +89,13 @@ jobs:
           # 与 mac 那份**同样的口径**：只同步"版本库里真的有的"源码目录；
           #   `electron/src/vendor/**` 被 .gitignore 挡住（要靠 stage-pdfjs 现场落位）⇒ 这里**排除 vendor**
           #   `dist/knowledge` 是脱敏产物（不进 git）⇒ 用整包里那份，别覆盖
-          foreach ($d in 'electron/src', 'electron/scripts', 'tools', 'sv', 'skills', 'licenses') {
+          foreach ($d in 'electron/src', 'electron/scripts', 'tools', 'sv', 'skills', 'licenses', 'dsh-plugin') {
             if (Test-Path $d) {
               if ($d -eq 'electron/src') {
                 robocopy $d (Join-Path $T $d) /MIR /XD vendor /NFL /NDL /NJH /NJS /NP | Out-Null
+              } elseif ($d -eq 'dsh-plugin') {
+                # 组装产物（vendor/skills/sv）不进库；插件包在「打 DSH 插件包」那一步按 runtime 重建
+                robocopy $d (Join-Path $T $d) /MIR /XD vendor skills sv /NFL /NDL /NJH /NJS /NP | Out-Null
               } else {
                 robocopy $d (Join-Path $T $d) /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
               }
@@ -163,6 +166,19 @@ jobs:
           node tools/check-packaged-app.cjs
           if ($LASTEXITCODE -ne 0) { Write-Error '打包产物核对未通过（见上面每一行）'; exit 1 }
 
+      - name: 打 DSH 插件包（独立 .tgz，与 exe 并列）
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $T = Join-Path $env:RUNNER_TEMP 'tree'
+          Set-Location $T
+          $out = Join-Path $T 'electron/release'
+          node tools/pack-dsh-plugin.cjs --runtime (Join-Path $T 'dist/server-runtime') --out $out
+          if ($LASTEXITCODE -ne 0) { Write-Error 'DSH 插件包失败'; exit 1 }
+          Get-ChildItem $out -Filter 'AKDAgent-dsh-plugin-*.tgz' | ForEach-Object {
+            Write-Host ("  · " + $_.Name + "  " + [math]::Round($_.Length/1MB,1) + " MB")
+          }
+
       - name: 上传产物
         if: success()
         uses: actions/upload-artifact@v4
@@ -171,6 +187,7 @@ jobs:
           path: |
             ${{ runner.temp }}/tree/electron/release/*.exe
             ${{ runner.temp }}/tree/electron/release/*.blockmap
+            ${{ runner.temp }}/tree/electron/release/AKDAgent-dsh-plugin-*.tgz
           if-no-files-found: warn
 
       - name: 上传日志（无论如何）
@@ -192,6 +209,7 @@ jobs:
         run: |
           $T = Join-Path $env:RUNNER_TEMP 'tree'
           $files = Get-ChildItem (Join-Path $T 'electron/release') -Filter '*.exe' | Where-Object { $_.Name -notmatch 'uninstaller' }
+          $files += @(Get-ChildItem (Join-Path $T 'electron/release') -Filter 'AKDAgent-dsh-plugin-*.tgz')
           if (-not $files) { Write-Error '没找到要挂的 exe'; exit 1 }
           foreach ($f in $files) {
             gh release upload $env:TAG $f.FullName --clobber -R $env:GITHUB_REPOSITORY

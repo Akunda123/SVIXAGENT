@@ -1662,38 +1662,14 @@ do
   end
 end
 
-section("GATE：crash 清单运行时硬拒 + 探针口子 + 反应式提示（2026-09-27 用户选 ①）")
+section("GATE：crash 清单运行时闸已删（2026-12-23 用户定：不拦截）+ 反应式提示")
 do
   local G = B.GATE
-  ok("导出 GATE.checkCrashApi / CRASH_PATTERNS",
-     type(G.checkCrashApi) == "function" and type(G.CRASH_PATTERNS) == "table" and #G.CRASH_PATTERNS >= 5)
-
-  -- 判据本身
-  ok("getPoints ⇒ 命中", G.checkCrashApi("local p = a:getPoints()") ~= nil)
-  ok("getAllPoints / getLinear / getDefinition ⇒ 命中",
-     G.checkCrashApi("a:getAllPoints()") ~= nil and G.checkCrashApi("a:getLinear(1,2)") ~= nil and
-     G.checkCrashApi("a:getDefinition()") ~= nil)
-  ok("remove(单参) ⇒ 命中", G.checkCrashApi("a:remove(3)") ~= nil and G.checkCrashApi("a:remove( 3 )") ~= nil)
-  ok("remove(begin, end) **区间重载** ⇒ 放行（这是唯一允许的删点写法）",
-     G.checkCrashApi("a:remove(0, 705600000)") == nil)
-  ok("`get(b)` 单点采样 ⇒ 放行", G.checkCrashApi("local v = a:get(705600000)") == nil)
-  ok("注释里提到 ⇒ 不误伤", G.checkCrashApi("-- a:getPoints() 别这么写\nreturn 1") == nil)
-  -- ⚠️ 字符串里提到**照拦**（fail-closed，故意的）：`load("…getPoints()…")()` 这种动态写法一旦放行就是漏网，
-  --    而漏一个 = 可能冻桥；相比之下"冤枉一个写着玩的字符串"只是小摩擦。注释已剥、代码里的字面量不剥。
-  ok("字符串里提到也照拦（宁严不乱：漏一个就是冻桥）", G.checkCrashApi('SVH.log("a:getPoints()")') ~= nil)
-
-  -- 走 run_script：默认**拒**，带 allowCrashApi 才放行
-  local okDeny, errDeny = pcall(OPS.run_script, { readonly = true,
+  ok("GATE.checkCrashApi / CRASH_PATTERNS 已删", G.checkCrashApi == nil and G.CRASH_PATTERNS == nil)
+  -- run_script 里出现 getPoints 等也不再拦截
+  local okRun, resRun = pcall(OPS.run_script, { readonly = true,
     code = "local t = { getPoints = function() return 1 end }\nreturn t:getPoints()" })
-  ok("run_script：crash 清单 ⇒ 默认拒绝", okDeny == false and tostring(errDeny):find("crash 清单预检") ~= nil,
-     tostring(errDeny))
-  ok("拒绝文案给出探针口子（allowCrashApi）", tostring(errDeny):find("allowCrashApi") ~= nil)
-  local okAllow, resAllow = pcall(OPS.run_script, { readonly = true, allowCrashApi = true,
-    code = "local t = { getPoints = function() return 1 end }\nreturn t:getPoints()" })
-  ok("run_script：allowCrashApi=true ⇒ 放行并跑通", okAllow == true and type(resAllow) == "table", tostring(resAllow))
-  ok("放行时回包带「后果自负」警告",
-     okAllow and type(resAllow.warnings) == "table" and tostring(resAllow.warnings[1]):find("后果自负") ~= nil,
-     okAllow and tostring(resAllow.warnings and resAllow.warnings[1]) or "n/a")
+  ok("run_script：含 getPoints 的脚本直接放行", okRun == true and type(resRun) == "table", tostring(resRun))
 
   -- 反应式提示：脚本调了不存在的成员 ⇒ 错误里补一句"用 SVH.has 先确认"
   local okMiss, errMiss = pcall(OPS.run_script, { readonly = true, code = "local t = {}\nreturn t:noSuchMethod()" })

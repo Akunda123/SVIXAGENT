@@ -87,7 +87,19 @@ function readJson<T>(file: string): T | null {
 function writeAtomic(file: string, text: string): void {
   const tmp = `${file}.tmp`;
   fs.writeFileSync(tmp, text, 'utf8');
-  fs.renameSync(tmp, file);
+  const sleep = (ms: number) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { /* busy */ } };
+  let lastErr: any = null;
+  // Windows: rename over a file the Lua bridge is reading can be EPERM/EBUSY. Retry a few times...
+  for (let i = 0; i < 6; i++) {
+    try { fs.renameSync(tmp, file); return; }
+    catch (e: any) { lastErr = e; if (!['EPERM', 'EBUSY', 'EACCES'].includes(e && e.code)) throw e; sleep(12); }
+  }
+  // ...then fall back to a direct write (the manual bridge path always worked this way).
+  for (let i = 0; i < 6; i++) {
+    try { fs.writeFileSync(file, text, 'utf8'); try { fs.unlinkSync(tmp); } catch {} return; }
+    catch (e: any) { lastErr = e; if (!['EPERM', 'EBUSY', 'EACCES'].includes(e && e.code)) throw e; sleep(12); }
+  }
+  throw lastErr;
 }
 
 export function readHeartbeat(host: Host = 'sv', dir?: string): Heartbeat | null {

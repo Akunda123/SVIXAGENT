@@ -1,0 +1,13 @@
+﻿// qwen-listen.cjs <wav> <startSec> <endSec> [question]
+// 从 wav 选段 → 16k mono 16bit → qwen3.8-omni-flash 听
+const fs=require('fs');
+const [wav, sStr, eStr, ...q] = process.argv.slice(2);
+const question = q.join(' ') || '请听这段人声演唱，简短说说音高、颤音、咬字怎样，有什么问题？';
+function parseWav(p){ const b=fs.readFileSync(p); let o=12, fmt=null, dat=null; while(o+8<=b.length){ const id=b.toString('ascii',o,o+4), sz=b.readUInt32LE(o+4); if(id==='fmt ') fmt={ch:b.readUInt16LE(o+10),sr:b.readUInt32LE(o+12),bits:b.readUInt16LE(o+22)}; if(id==='data'){ dat={off:o+8,sz}; break } o+=8+sz+(sz%2); } return {b,fmt,dat}; }
+function slice16k(w, startSec, endSec){ const {b,fmt,dat}=w; const bps=fmt.bits/8; const nFrames=Math.floor(dat.sz/(fmt.ch*bps)); const s0=Math.max(0,Math.floor(startSec*fmt.sr)); const s1=Math.min(nFrames,Math.floor(endSec*fmt.sr)); const sr=16000; const outN=Math.floor((s1-s0)*sr/fmt.sr); const out=Buffer.alloc(44+outN*2); out.write('RIFF',0); out.writeUInt32LE(36+outN*2,4); out.write('WAVEfmt ',8); out.writeUInt32LE(16,16); out.writeUInt16LE(1,20); out.writeUInt16LE(1,22); out.writeUInt32LE(sr,24); out.writeUInt32LE(sr*2,28); out.writeUInt16LE(2,32); out.writeUInt16LE(16,34); out.write('data',36); out.writeUInt32LE(outN*2,40);
+ for(let i=0;i<outN;i++){ const si=s0+Math.floor(i*fmt.sr/sr); let v=0; for(let c=0;c<fmt.ch;c++){ const off=dat.off+(si*fmt.ch+c)*bps; let s = bps===3 ? b.readIntLE(off,3)/8388608 : bps===2 ? b.readInt16LE(off)/32768 : 0; v+=s } v/=fmt.ch; out.writeInt16LE(Math.max(-32768,Math.min(32767,Math.round(v*32767))),44+i*2); } return out; }
+const w=parseWav(wav); const clip=slice16k(w, +sStr, +eStr); const outPath='C:/Users/wujichao/Documents/SVAgent/tools/automix/_qwen_clip.wav'; fs.writeFileSync(outPath, clip);
+const creds=fs.readFileSync(process.env.USERPROFILE+'/.dsh/.credentials.yaml','utf8')+'\n'+fs.readFileSync(process.env.USERPROFILE+'/.dsh-akdagent/.credentials.yaml','utf8');
+const key=creds.match(/BAILIAN_API_KEY:\s*(\S+)/)[1];
+const base='https://ws-q1xcp767b2ux6kvj.cn-beijing.maas.aliyuncs.com/compatible-mode/v1';
+(async()=>{ const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify({model:'qwen3.8-omni-flash',messages:[{role:'user',content:[{type:'text',text:question},{type:'input_audio',input_audio:{data:'data:audio/wav;base64,'+clip.toString('base64'),format:'wav'}}]}],max_tokens:600})}); const j=await r.json(); console.log('status',r.status,'clip',+sStr+'s..'+ +eStr+'s',clip.length,'B'); console.log((j.choices&&j.choices[0].message.content||JSON.stringify(j).slice(0,300)).slice(0,900)); })().catch(e=>console.log('ERR',e.message));

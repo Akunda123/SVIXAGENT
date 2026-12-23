@@ -47,7 +47,7 @@ const STEP = Math.round((1 - OVERLAP) * CHUNK_SIZE)
 
 // ---------- WAV 读写 ----------
 
-function readWav(path) {
+export function readWav(path) {
   const buf = readFileSync(path)
   let p = 12, fmt = null, data = null
   while (p + 8 <= buf.length) {
@@ -85,7 +85,7 @@ function readWav(path) {
   return { ch, sr, n, channelData }
 }
 
-function writeWav(path, sr, channelData) {
+export function writeWav(path, sr, channelData) {
   const ch = channelData.length
   const n = channelData[0].length
   const dataSize = n * ch * 2

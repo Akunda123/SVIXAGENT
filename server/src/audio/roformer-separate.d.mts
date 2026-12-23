@@ -1,0 +1,1 @@
+﻿export function roformerSeparate(inputWav: string, outDir: string, modelKey: string): Promise<{ vocal: string; accompaniment: string; seconds: number; chunks: number; model: string; frames: number }>;

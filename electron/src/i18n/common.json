@@ -22,6 +22,8 @@
     "help.windowTitle": "AKDAgent 使用说明",
     "orb.menu.toggleChat": "显示/隐藏聊天",
     "orb.menu.help": "帮助 / 使用说明",
+    "orb.menu.optionalModels": "可选下载（模型）",
+    "optionalModels.windowTitle": "AKDAgent · 可选下载",
     "orb.menu.quit": "退出",
     "orb.menu.hideToTray": "隐藏到托盘",
     "orb.menu.showOrb": "显示悬浮球",
@@ -140,6 +142,10 @@
     "main.stt.model.std.desc": "流式，中英双语，200MB",
     "main.stt.model.precise.name": "高准",
     "main.stt.model.precise.desc": "离线，中英+方言，217MB",
+    "main.stt.model.sensevoice.name": "SenseVoice",
+    "main.stt.model.sensevoice.desc": "离线，中英日韩粤，226MB",
+    "main.stt.model.whisperLarge.name": "Whisper large-v3",
+    "main.stt.model.whisperLarge.desc": "离线，多语，1.7GB",
     "main.bridge.deployedNotRunning": "⚠️ 桥脚本已部署，但宿主里没有运行它（心跳过期/没启动）⇒ 请在 SV 里运行 AKDAgentBridge.lua。\n"
   },
   "zh-Hant": {
@@ -165,6 +171,8 @@
     "help.windowTitle": "AKDAgent 使用說明",
     "orb.menu.toggleChat": "顯示/隱藏聊天",
     "orb.menu.help": "說明 / 使用說明",
+    "orb.menu.optionalModels": "可選下載（模型）",
+    "optionalModels.windowTitle": "AKDAgent · 可選下載",
     "orb.menu.quit": "結束",
     "orb.menu.hideToTray": "隱藏到系統匣",
     "orb.menu.showOrb": "顯示懸浮球",
@@ -283,6 +291,10 @@
     "main.stt.model.std.desc": "串流，中英雙語，200MB",
     "main.stt.model.precise.name": "高準",
     "main.stt.model.precise.desc": "離線，中英＋方言，217MB",
+    "main.stt.model.sensevoice.name": "SenseVoice",
+    "main.stt.model.sensevoice.desc": "離線，中英日韓粵，226MB",
+    "main.stt.model.whisperLarge.name": "Whisper large-v3",
+    "main.stt.model.whisperLarge.desc": "離線，多語，1.7GB",
     "main.bridge.deployedNotRunning": "⚠️ 橋腳本已部署，但宿主裡沒有執行它（心跳過期/沒啟動）⇒ 請在 SV 裡執行 AKDAgentBridge.lua。\n"
   },
   "en": {
@@ -308,6 +320,8 @@
     "help.windowTitle": "AKDAgent User Guide",
     "orb.menu.toggleChat": "Show / Hide Chat",
     "orb.menu.help": "Help / User guide",
+    "orb.menu.optionalModels": "Optional downloads (models)",
+    "optionalModels.windowTitle": "AKDAgent · Optional downloads",
     "orb.menu.quit": "Quit",
     "orb.menu.hideToTray": "Hide to tray",
     "orb.menu.showOrb": "Show floating ball",
@@ -426,6 +440,10 @@
     "main.stt.model.std.desc": "Streaming · Chinese + English · 200MB",
     "main.stt.model.precise.name": "High accuracy",
     "main.stt.model.precise.desc": "Offline · Chinese + English + dialects · 217MB",
+    "main.stt.model.sensevoice.name": "SenseVoice",
+    "main.stt.model.sensevoice.desc": "Offline · zh/en/ja/ko/yue · 226MB",
+    "main.stt.model.whisperLarge.name": "Whisper large-v3",
+    "main.stt.model.whisperLarge.desc": "Offline · multilingual · 1.7GB",
     "main.bridge.deployedNotRunning": "⚠️ The bridge script is installed but not running in the host (stale heartbeat / not started) ⇒ run AKDAgentBridge.lua inside SV.\n"
   },
   "ja": {
@@ -451,6 +469,8 @@
     "help.windowTitle": "AKDAgent 使い方",
     "orb.menu.toggleChat": "チャットの表示/非表示",
     "orb.menu.help": "ヘルプ / 使い方",
+    "orb.menu.optionalModels": "オプションのダウンロード（モデル）",
+    "optionalModels.windowTitle": "AKDAgent · オプションのダウンロード",
     "orb.menu.quit": "終了",
     "orb.menu.hideToTray": "トレイに隠す",
     "orb.menu.showOrb": "フローティングボールを表示",
@@ -569,6 +589,10 @@
     "main.stt.model.std.desc": "ストリーミング・中国語＋英語・200MB",
     "main.stt.model.precise.name": "高精度",
     "main.stt.model.precise.desc": "オフライン・中国語＋英語＋方言・217MB",
+    "main.stt.model.sensevoice.name": "SenseVoice",
+    "main.stt.model.sensevoice.desc": "オフライン・中英日韓粤・226MB",
+    "main.stt.model.whisperLarge.name": "Whisper large-v3",
+    "main.stt.model.whisperLarge.desc": "オフライン・多言語・1.7GB",
     "main.bridge.deployedNotRunning": "⚠️ ブリッジスクリプトは配置済みですが、ホスト内で実行されていません（ハートビート切れ／未起動）⇒ SV 内で AKDAgentBridge.lua を実行してください。\n"
   }
 }
