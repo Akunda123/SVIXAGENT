@@ -36,7 +36,7 @@ const OPTIONAL_MODELS = [
   },
   {
     id: 'rmvpe',
-    label: 'RMVPE（人声 F0→音符）',
+    label: 'RMVPE（人声 音高曲线→音符）',
     desc: 'RVC 的 RMVPE ONNX（Scicom-intl 导出，MIT）—— 比 CREPE 在带伴奏/脏人声上更稳（2026-12-15 加）',
     repo: 'Scicom-intl/rmvpe-onnx',
     sizeMB: 177.2,
@@ -65,7 +65,7 @@ const OPTIONAL_MODELS = [
   },
   {
     id: 'crepe',
-    label: 'CREPE（F0 提取）',
+    label: 'CREPE（音高曲线提取）',
     desc: 'CREPE ONNX 三档：full（84.9MB）/ medium（22.4MB）/ small（6.2MB）—— sv_extract_notes 音高提取模型（2026-12-24 移到可选）',
     repo: 'wok000/weights',
     remoteDir: 'crepe/onnx',
