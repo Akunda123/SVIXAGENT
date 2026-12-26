@@ -19,15 +19,38 @@ const os = require('os')
 const path = require('path')
 const { spawn } = require('child_process')
 
-const EXE = 'C:\\Users\\wujichao\\Documents\\dshworkspace\\_rynthv_src\\cubeww-rynthv-45efc7e\\target\\release\\f0-synth.exe'
-const DUMP = 'C:\\Users\\wujichao\\Documents\\dshworkspace\\_f0_f0dump.json'
+// ── 路径解析（2026-12-26：不再写死开发机目录；打包后 f0-synth.exe 在 resources/assets/f0-synth.exe）──
+const F0_TMP = (() => {
+  const base = path.join(process.env.LOCALAPPDATA || process.env.APPDATA || os.tmpdir(), 'AKDAgent', 'f0-tmp')
+  try { fs.mkdirSync(base, { recursive: true }) } catch {}
+  return base
+})()
+let DUMP = path.join(F0_TMP, 'f0dump.json')
+function f0ExePath() {
+  const cands = []
+  if (process.resourcesPath) cands.push(path.join(process.resourcesPath, 'assets', 'f0-synth.exe'))
+  cands.push(path.join(__dirname, '..', 'assets', 'f0-synth.exe'))
+  cands.push('C:\\Users\\wujichao\\Documents\\dshworkspace\\_rynthv_src\\cubeww-rynthv-45efc7e\\target\\release\\f0-synth.exe')
+  for (const c of cands) { try { if (fs.existsSync(c)) return c } catch {} }
+  throw new Error('找不到 f0-synth.exe（应随包在 resources/assets/f0-synth.exe）')
+}
 const MAP_PATH = path.join(__dirname, 'f0-style-vectors', 'phoneme_map_230_to_200.json')
 const LEAD_SEC = 0.5      // f0-synth 的 dump 前导（实测 100 帧）
 const FRAME_SEC = 0.005
+// 2026-12-26: 音头/音尾衰减段：至少 HT_MIN_SEC，但无论如何不超过音符时长的 HT_MAX_RATIO
+const HT_MIN_SEC = 0.4
+const HT_MAX_RATIO = 0.25
 
 // 当前工程用的声库（205 代）。TODO: 从宿主/工程里拿声库身份（桥暂无 voice op）
-const DEFAULT_VOICE = path.join(process.env.APPDATA || '', 'Dreamtonics', 'Synthesizer V Studio 2', 'databases',
-  '967b6ade-567e-4b64-a529-a5fc4b6a732d', '205')
+/** 205 代声库目录：优先已知 uuid；别的机器没有时退回第一个带 205 子目录的声库 */
+function resolveDefaultVoice() {
+  const db = path.join(process.env.APPDATA || '', 'Dreamtonics', 'Synthesizer V Studio 2', 'databases')
+  const pref = path.join(db, '967b6ade-567e-4b64-a529-a5fc4b6a732d', '205')
+  if (fs.existsSync(pref)) return pref
+  try { for (const d of fs.readdirSync(db)) { const p2 = path.join(db, d, '205'); if (fs.existsSync(p2)) return p2 } } catch {}
+  return pref
+}
+const DEFAULT_VOICE = resolveDefaultVoice()
 
 function getRatio(notes) {
   for (const n of notes) if (n.onsetQuarter > 0 && n.onsetSeconds > 0) return n.onsetSeconds / n.onsetQuarter
@@ -66,16 +89,14 @@ function buildScore(notes, phonemes, voiceDir) {
 function runF0(scorePath, voiceDir, timeoutMs = 180000, styleVecPath) {
   return new Promise((resolve, reject) => {
     const stamp = Date.now()
-    // 2026-12-23: f0-synth（Rust）往 %TEMP% 写文件会被拒（open create_new → os error 5，Node 写同目录却正常）；
-    //   它的 wav/report 改写到 dshworkspace\_tmp_rustlink（Rust 工具链给的临时目录，实测可写）。
-    //   （F0_SKIP_WAV=1 时 wav 不落盘，只是 --wav 是必填参数、还得给个路径。）
-    const f0TmpDir = 'C:\\Users\\wujichao\\Documents\\dshworkspace\\_tmp_rustlink'
-    try { fs.mkdirSync(f0TmpDir, { recursive: true }) } catch {}
+    // 2026-12-26: wav/report/dump 都写 F0_TMP（当前用户可写；不再依赖开发机）
+    const f0TmpDir = F0_TMP
     const wav = path.join(f0TmpDir, 'akd-f0-' + stamp + '.wav')
     const report = path.join(f0TmpDir, 'akd-f0-' + stamp + '-report.json')
     const env = Object.assign({}, process.env); if (styleVecPath) env.F0_STYLE_VEC_FILE = styleVecPath
     env.F0_SKIP_WAV = '1'   // 2026-12-23: 计算只取 F0 dump，不需要合成 WAV（跳过 save_wav，避免 temp 写 WAV 偶发拒绝访问）
-    const child = spawn(EXE, ['render-score', '--input', scorePath, '--wav', wav, '--voice', voiceDir,
+    env.F0_DUMP_PATH = DUMP   // 2026-12-26: dump 从写死改 env
+    const child = spawn(f0ExePath(), ['render-score', '--input', scorePath, '--wav', wav, '--voice', voiceDir,
       '--duration-identity', '1', '--output', report], { windowsHide: true, env })
     let err = ''
     child.stderr.on('data', (d) => { err += String(d) })
@@ -203,7 +224,7 @@ async function compute(o) {
   const minLenRaw = o && o.minLen != null ? +o.minLen : NaN
   const minLen = Number.isFinite(minLenRaw) ? minLenRaw : quant * 2
   let wts = (o && o.weights) || null
-  if (!wts) { try { const wj = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'tools', 'automix', 'weights-llm.json'), 'utf8')); const arr = Array.isArray(wj) ? wj.map(x => (x && typeof x === 'object') ? x.weight : x) : Object.keys(wj).map(k => (wj[k] && typeof wj[k] === 'object') ? wj[k].weight : wj[k]); if (arr.length) wts = arr } catch (e) {} }
+  if (!wts) { try { const wj = JSON.parse(fs.readFileSync((fs.existsSync(path.join(__dirname, '..', '..', 'tools', 'automix', 'weights-llm.json')) ? path.join(__dirname, '..', '..', 'tools', 'automix', 'weights-llm.json') : path.join(__dirname, 'f0-style-vectors', 'weights-llm.json')), 'utf8')); const arr = Array.isArray(wj) ? wj.map(x => (x && typeof x === 'object') ? x.weight : x) : Object.keys(wj).map(k => (wj[k] && typeof wj[k] === 'object') ? wj[k].weight : wj[k]); if (arr.length) wts = arr } catch (e) {} }
   const wInfl = Math.max(0, Math.min(1, (o && (o.emotionStrength != null ? o.emotionStrength : o.wInfluence) != null) ? Number(o.emotionStrength != null ? o.emotionStrength : o.wInfluence) : 0.5));  // 情感强度 0..1 默认 0.5
   const wmul = (i) => { if (!wts) return 1; const r = Math.max(0.6, Math.min(1.2, (wts[i] == null ? 0.54 : wts[i]) / 0.54)); const d = r - 1; const k = d > 0 ? d * (wInfl * 2) : d * (wInfl * 2) * 0.5; return 1 + k }  // 双倍影响 + 以增强为主：增强 ×2·情感强度，减弱只走一半
   const melody = await svCall('get_melody_notes', {}, { timeoutMs: 9000 })
@@ -275,6 +296,8 @@ async function compute(o) {
       const vmul = (i) => (c.freq && c.freq < 4.5) ? 1 : wmul(i)   // 低频(<4.5Hz) 的弱颤音：不随权重放大
       const a = c.dev.map(Math.abs), nn = c.n, n0 = c.dev.length
       const Q = nn.onsetQuarter, endQ = Q + nn.durationQuarter
+      // 2026-12-26: 音头/音尾最短 0.4s（短音符取 <= 一半时长），否则衰减段太短听起来突然
+      const minHT = Math.max(1, Math.round(Math.min(HT_MIN_SEC, nn.durationQuarter * q2s * HT_MAX_RATIO) / 0.005))
       const dash = (nn.lyrics || '').trim() === '-'   // '-' 音符：不写音头音尾（vibratoEnv 照旧）
       // 音头：只算「尖」（|dev|>50 且每帧降幅≥30 音分）→ 锚点
       let oe = 0
@@ -282,6 +305,7 @@ async function compute(o) {
       if (a[0] <= 50) oe = 0
       if (dash) oe = 0
       if (!doHT) oe = 0
+      if (oe > 0) oe = Math.min(n0 - 1, Math.max(oe, minHT))
       pd.push({ onsetQuarter: +(Q - 0.125).toFixed(4), value: 0 })
       if (oe > 0) { pd.push({ onsetQuarter: +Q.toFixed(4), value: Math.round(c.dev[0] * wmul(c.i)) }); pd.push({ onsetQuarter: +(Q + oe * 0.005 / q2s).toFixed(4), value: 0 }) }
       else pd.push({ onsetQuarter: +Q.toFixed(4), value: 0 })
@@ -289,7 +313,8 @@ async function compute(o) {
       // 音尾（斜率法，镜像音头的「尖」）：从末尾向前，|dev|>50 且每帧上升(向前看)≥30 音分才继续
       let ts = n0 - 1
       while (ts > 0 && a[ts] > 50 && (a[ts] - a[ts - 1]) >= 30) ts--
-      const _nx0 = notes[c.i + 1]; const _nextDash = !!_nx0 && (_nx0.lyrics || '').trim() === '-' && Math.abs(_nx0.onsetQuarter - endQ) <= 1e-4; const td = (!doHT || _nextDash) ? 0 : Math.max(0, n0 - ts)
+      const _nx0 = notes[c.i + 1]; const _nextDash = !!_nx0 && (_nx0.lyrics || '').trim() === '-' && Math.abs(_nx0.onsetQuarter - endQ) <= 1e-4; let td = (!doHT || _nextDash) ? 0 : Math.max(0, n0 - ts)
+      if (td > 0) td = Math.min(n0 - 1, Math.max(td, minHT))
       if (td > 0) {
         const nx = notes[c.i + 1]; const isBreak = !nx || Math.abs(nx.onsetQuarter - endQ) > 1e-4
         const tdq = td * 0.005 / q2s

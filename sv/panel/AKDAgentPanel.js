@@ -526,10 +526,10 @@ function getSidePanelSectionState() {
 
 function getClientInfo() {
   try {
-    // 面板版本 = 产品版本（用户 2026-10-27 定：桥与面板统一跟随产品版本；本版 1.2.0）
-    // SV 要求 versionNumber 是整数 ⇒ 1.2.0 记作 122
+    // 面板版本 = 产品版本（用户 2026-10-27 定：桥与面板统一跟随产品版本；本版 1.2.1）
+    // SV 要求 versionNumber 是整数 ⇒ 1.2.1 记作 123
     return { name: 'AKDAgent', category: 'AKDAgent', author: 'AKDAgent',
-             versionNumber: 122, minEditorVersion: 65536, type: 'SidePanelSection' }
+             versionNumber: 123, minEditorVersion: 65536, type: 'SidePanelSection' }
   } catch (e) {
     return { name: 'AKDAgent', category: 'AKDAgent', type: 'SidePanelSection', minEditorVersion: 65536 }
   }

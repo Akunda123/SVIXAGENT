@@ -83,7 +83,7 @@
 # 构建时自动出包：`cd electron && npm run dist`（或 dist:msi / dist:mac / mac 的 build-mac.sh / CI）
 #   会在 exe 或 dmg 旁边顺手产出 AKDAgent-dsh-plugin-<版本>-<arch>.tgz（可复用脚本 tools/pack-dsh-plugin.cjs）
 #   `cd server && npm run build` 会以 --refresh 刷新插件里的 server/dist，技能与桥脚本
-dsh plugin --profile web add <仓库>/electron/release/AKDAgent-dsh-plugin-1.2.0-x64.tgz
+dsh plugin --profile web add <仓库>/electron/release/AKDAgent-dsh-plugin-1.2.1-x64.tgz
 # 或者从插件目录装（需先 node tools/build-dsh-plugin.cjs 全量组装）
 dsh plugin --profile web add <本仓库>/dsh-plugin/akdagent
 # 重启 DSH 两次：第一次 host 插件写 MCP 条目，第二次才加载 mcp__sv__* 工具

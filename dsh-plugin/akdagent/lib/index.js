@@ -271,7 +271,7 @@ export function fullStatus() {
   } catch { /* ignore */ }
   return {
     plugin: PKG_NAME,
-    version: '1.2.0',
+    version: '1.2.1',
     dshHome: dshHome(),
     serverEntry: serverEntry(),
     serverEntryExists: existsSync(serverEntry()),
