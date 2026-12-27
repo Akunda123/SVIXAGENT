@@ -2374,7 +2374,7 @@ try {
 /** F0 窗口缩略图：读 SV 当前组音符 + 选中音符（走桥；桥不在线就如实报错）。 */
 ipcMain.handle('akdagent-daw-status', () => {
   try {
-    const cand = [path.join(os.tmpdir(), 'svdaw-status.json'), 'C:\\Users\\wujichao\\Documents\\sv-daw-shell\\app\\build\\SVDaw_artefacts\\Release\\svdaw-status.json', path.join(os.homedir(), '.dsh-akdagent', 'svdaw-status.json')];
+    const cand = [path.join(os.tmpdir(), 'svdaw-status.json'), ...(process.resourcesPath ? [path.join(process.resourcesPath, 'assets', 'svdaw', 'svdaw-status.json')] : []), path.join(__dirname, '..', 'assets', 'svdaw', 'svdaw-status.json'), path.join(os.homedir(), '.dsh-akdagent', 'svdaw-status.json')];
       let j = null;
       for (const pth of cand) { try { j = JSON.parse(fs.readFileSync(pth, 'utf8')); break; } catch {} }
       if (!j) throw new Error('no status file');
@@ -4320,11 +4320,19 @@ ipcMain.handle('akdagent-vst-scan', (_e, target) => {
 
 ipcMain.handle('akdagent-launch-svdaw', () => {
   try {
-    const rel = 'C:\\Users\\wujichao\\Documents\\sv-daw-shell\\app\\build\\SVDaw_artefacts\\Release'
-    const exe = path.join(rel, 'SVDaw.exe')
-    if (!fs.existsSync(exe)) return { ok: false, error: 'SVDaw.exe 不存在：' + exe }
+    const cands = []
+    if (process.resourcesPath) cands.push(path.join(process.resourcesPath, 'assets', 'svdaw', 'SVDaw.exe'))
+    cands.push(path.join(__dirname, '..', 'assets', 'svdaw', 'SVDaw.exe'))
+    const exe = cands.find((c) => { try { return fs.existsSync(c) } catch { return false } })
+    if (!exe) return { ok: false, error: 'SVDaw.exe 不存在（应随包在 resources/assets/svdaw/SVDaw.exe）' }
+    const rel = path.dirname(exe)
+    // 2026-12-27: audio-mode 独立副本的数据目录（mixer.cjs / mixer-inserts.json / mixer-cmd.json）
+    const automix = (process.resourcesPath && fs.existsSync(path.join(process.resourcesPath, 'knowledge', 'tools', 'automix')))
+      ? path.join(process.resourcesPath, 'knowledge', 'tools', 'automix')
+      : path.join(__dirname, '..', '..', 'tools', 'automix')
     const { spawn } = require('child_process')
-    const child = spawn(exe, ['--load', 'synthv-studio-plugin'], { cwd: rel, detached: true, stdio: 'ignore', windowsHide: false })
+    const env = Object.assign({}, process.env, { AKDAGENT_AUTOMIX_DIR: automix })
+    const child = spawn(exe, ['--load', 'synthv-studio-plugin'], { cwd: rel, detached: true, stdio: 'ignore', windowsHide: false, env })
     child.unref()
     return { ok: true, pid: child.pid }
   } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }

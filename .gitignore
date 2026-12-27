@@ -99,3 +99,4 @@ server/tmp-deps.cjs
 tmp-*.cjs
 knowledge/docs/音素表.old.json
 tools/acep-exe/
+audio-mode/app/build/
