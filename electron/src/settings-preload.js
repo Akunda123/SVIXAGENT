@@ -176,4 +176,5 @@ contextBridge.exposeInMainWorld('svsettings', {
   vstRemoveDir: (target, dir) => ipcRenderer.invoke('akdagent-vst-remove-dir', target, dir),
   vstScan: (target) => ipcRenderer.invoke('akdagent-vst-scan', target),
     launchSvdaw: () => ipcRenderer.invoke('akdagent-launch-svdaw'),
+  launchAudioToLlm: () => ipcRenderer.invoke('akdagent-launch-audiotollm'),
 })

@@ -612,6 +612,14 @@
         <button id="vst-launch-svdaw">启动音频模式</button>
       </div>
       <div class="save-tip" id="vst-launch-tip"></div>
+      <div class="row">
+        <div>
+          <div class="label">音频 → 模型（AudioToLlm）</div>
+          <div class="hint">选音频文件（整首 / SV 分轨 wav）→ 发给 AKDAgent，让模型用 audio_analyze 听。独立 JUCE 壳，随包在 resources/assets/AudioToLlm.exe。</div>
+        </div>
+        <button id="audio-to-llm-launch">打开 AudioToLlm</button>
+      </div>
+      <div class="save-tip" id="audio-to-llm-tip"></div>
     </section>
   </div>
 
@@ -2825,6 +2833,11 @@
     else if (tip) tip.textContent = (r && r.error) || I.t('settings.common.addFailed')
   })
   loadVst()
+  const audioToLlmBtn = $('audio-to-llm-launch')
+  if (audioToLlmBtn) audioToLlmBtn.addEventListener('click', async () => {
+    const tip = $('audio-to-llm-tip'); if (tip) tip.textContent = '启动中…'
+    try { const r = await window.svsettings.launchAudioToLlm(); if (tip) tip.textContent = (r && r.ok) ? ('已启动 AudioToLlm pid=' + r.pid) : ('启动失败：' + ((r && r.error) || '')) } catch (e) { if (tip) tip.textContent = '启动失败：' + (e && e.message) }
+  })
   const vstLaunchBtn = $('vst-launch-svdaw')
   if (vstLaunchBtn) vstLaunchBtn.addEventListener('click', async () => {
     const tip = $('vst-launch-tip'); if (tip) tip.textContent = '启动中…'

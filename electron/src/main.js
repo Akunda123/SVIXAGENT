@@ -4330,6 +4330,20 @@ ipcMain.handle('akdagent-launch-svdaw', () => {
   } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
 })
 
+ipcMain.handle('akdagent-launch-audiotollm', () => {
+  try {
+    const cands = []
+    if (process.resourcesPath) cands.push(path.join(process.resourcesPath, 'assets', 'AudioToLlm.exe'))
+    cands.push(path.join(__dirname, '..', 'assets', 'AudioToLlm.exe'))
+    const exe = cands.find((c) => { try { return fs.existsSync(c) } catch { return false } })
+    if (!exe) return { ok: false, error: 'AudioToLlm.exe 不存在（应随包在 resources/assets/AudioToLlm.exe）' }
+    const { spawn } = require('child_process')
+    const child = spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore', windowsHide: false })
+    child.unref()
+    return { ok: true, pid: child.pid }
+  } catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
+})
+
 // 首次启动：VST 管理里没有 targets ⇒ 自动建一栏「VST」+ 默认 VST3 目录（主进程兜底，不依赖设置页 JS）
 setTimeout(() => { try { if (!vstNormTargets().length) { const ok = vstSaveTargets([{ id: 'vst', name: 'VST', dirs: [VST_DEFAULT_DIR] }]); if (ok) console.log('[akdagent] 默认 VST 栏已建：' + VST_DEFAULT_DIR); } } catch (e) { console.error('[akdagent] 默认 VST 栏建立失败：' + (e && e.message)) } }, 3000);
 
